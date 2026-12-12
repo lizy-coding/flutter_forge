@@ -222,7 +222,6 @@ class _DesktopWorkbenchShellState extends State<DesktopWorkbenchShell> {
 
   @override
   Widget build(BuildContext context) {
-    final entries = _navigationEntries;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): _search,
@@ -237,169 +236,163 @@ class _DesktopWorkbenchShellState extends State<DesktopWorkbenchShell> {
         child: Scaffold(
           key: const ValueKey('desktop-workbench-shell'),
           backgroundColor: Colors.transparent,
-          body: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: Column(
+          body: LayoutBuilder(builder: _buildViewport),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewport(BuildContext context, BoxConstraints constraints) {
+    final compact =
+        constraints.maxWidth < NavigationPolicy.compactWidthBreakpoint;
+    final entries = _navigationEntries;
+    return MediaQuery.removePadding(
+      context: context,
+      removeTop: true,
+      child: Column(
+        children: [
+          _titlebar(compact: compact),
+          const Divider(height: 1),
+          Expanded(
+            child: Row(
               children: [
-                _titlebar(),
-                const Divider(height: 1),
-                Expanded(
-                  child: Row(
-                    children: [
-                      if (_sidebarVisible) ...[
-                        SizedBox(
-                          key: const ValueKey('workbench-sidebar'),
-                          width: _sidebarWidth,
-                          child: ForgeShellSurface(
-                            edgeHighlight: true,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (widget.focusedCategory == null)
-                                  ForgeNavTile(
-                                    label: appStrings(context).workbench,
-                                    icon: Icons.space_dashboard_outlined,
-                                    indent: 8,
-                                    selected: widget.location == '/',
-                                    onTap: () => context.go('/'),
-                                  ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    16,
-                                    16,
-                                    8,
-                                  ),
-                                  child: Text(
-                                    appStrings(context).modules,
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ForgeSelectableList(
-                                    key: const ValueKey(
-                                      'workbench-module-tree',
+                if (!compact && _sidebarVisible) ...[
+                  SizedBox(
+                    key: const ValueKey('workbench-sidebar'),
+                    width: _sidebarWidth,
+                    child: ForgeShellSurface(
+                      edgeHighlight: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.focusedCategory == null)
+                            ForgeNavTile(
+                              label: appStrings(context).workbench,
+                              icon: Icons.space_dashboard_outlined,
+                              indent: 8,
+                              selected: widget.location == '/',
+                              onTap: () => context.go('/'),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                            child: Text(
+                              appStrings(context).modules,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          Expanded(
+                            child: ForgeSelectableList(
+                              key: const ValueKey('workbench-module-tree'),
+                              itemCount: entries.length,
+                              selectedIndex: _selectedEntryIndex,
+                              onActivate: (index) =>
+                                  _activateEntry(entries[index]),
+                              itemBuilder: (context, index, active) {
+                                final entry = entries[index];
+                                if (entry is ModuleCategory) {
+                                  return ForgeNavTile(
+                                    key: ValueKey(
+                                      'sidebar-category:${entry.name}',
                                     ),
-                                    itemCount: entries.length,
-                                    selectedIndex: _selectedEntryIndex,
-                                    onActivate: (index) =>
-                                        _activateEntry(entries[index]),
-                                    itemBuilder: (context, index, active) {
-                                      final entry = entries[index];
-                                      if (entry is ModuleCategory) {
-                                        return ForgeNavTile(
-                                          key: ValueKey(
-                                            'sidebar-category:${entry.name}',
-                                          ),
-                                          label: entry.label,
-                                          icon: entry.icon,
-                                          indent: 8,
-                                          keyboardActive: active,
-                                          selected:
-                                              widget.location ==
-                                                  '/category/${entry.name}' ||
-                                              (widget.focusedCategory ==
-                                                      entry &&
-                                                  widget.location == '/'),
-                                          trailing: IconButton(
-                                            tooltip: _expandedCategory == entry
-                                                ? appStrings(
-                                                    context,
-                                                  ).collapseCategory
-                                                : appStrings(
-                                                    context,
-                                                  ).expandCategory,
-                                            onPressed: () => setState(() {
-                                              _expandedCategory =
-                                                  _expandedCategory == entry
-                                                  ? null
-                                                  : entry;
-                                            }),
-                                            icon: Icon(
-                                              _expandedCategory == entry
-                                                  ? Icons.expand_less
-                                                  : Icons.expand_more,
-                                              size: 18,
-                                            ),
-                                          ),
-                                          onTap: () => _activateEntry(entry),
-                                        );
-                                      }
-                                      final module = entry as ModuleEntry;
-                                      return ForgeNavTile(
-                                        key: ValueKey(
-                                          'sidebar-module:${module.path}',
-                                        ),
-                                        label: module.titleFor(context),
-                                        indent: 20,
-                                        keyboardActive: active,
-                                        selected: module == _currentModule,
-                                        trailing:
-                                            module.isSupportedOn(
-                                              widget.platform,
-                                            )
-                                            ? null
-                                            : Tooltip(
-                                                message: appStrings(
-                                                  context,
-                                                ).platformUnavailable,
-                                                child: const Icon(
-                                                  Icons.info_outline,
-                                                  size: 14,
-                                                ),
-                                              ),
-                                        onTap: () => context.go(module.path),
-                                      );
-                                    },
-                                  ),
-                                ),
-                                if (widget.focusedCategory == null)
-                                  ForgeNavTile(
-                                    key: const ValueKey('sidebar-about'),
-                                    label: appStrings(context).about,
-                                    icon: Icons.info_outline,
+                                    label: entry.label,
+                                    icon: entry.icon,
                                     indent: 8,
-                                    selected: widget.location == '/about',
-                                    onTap: () => context.go('/about'),
+                                    keyboardActive: active,
+                                    selected:
+                                        widget.location ==
+                                            '/category/${entry.name}' ||
+                                        (widget.focusedCategory == entry &&
+                                            widget.location == '/'),
+                                    trailing: IconButton(
+                                      tooltip: _expandedCategory == entry
+                                          ? appStrings(context).collapseCategory
+                                          : appStrings(context).expandCategory,
+                                      onPressed: () => setState(() {
+                                        _expandedCategory =
+                                            _expandedCategory == entry
+                                            ? null
+                                            : entry;
+                                      }),
+                                      icon: Icon(
+                                        _expandedCategory == entry
+                                            ? Icons.expand_less
+                                            : Icons.expand_more,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    onTap: () => _activateEntry(entry),
+                                  );
+                                }
+                                final module = entry as ModuleEntry;
+                                return ForgeNavTile(
+                                  key: ValueKey(
+                                    'sidebar-module:${module.path}',
                                   ),
-                              ],
+                                  label: module.titleFor(context),
+                                  indent: 20,
+                                  keyboardActive: active,
+                                  selected: module == _currentModule,
+                                  trailing:
+                                      module.isSupportedOn(widget.platform)
+                                      ? null
+                                      : Tooltip(
+                                          message: appStrings(
+                                            context,
+                                          ).platformUnavailable,
+                                          child: const Icon(
+                                            Icons.info_outline,
+                                            size: 14,
+                                          ),
+                                        ),
+                                  onTap: () => context.go(module.path),
+                                );
+                              },
                             ),
                           ),
-                        ),
-                        MouseRegion(
-                          cursor: SystemMouseCursors.resizeColumn,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onHorizontalDragUpdate: (details) => setState(() {
-                              _sidebarWidth = (_sidebarWidth + details.delta.dx)
-                                  .clamp(200, 320);
-                            }),
-                            child: const SizedBox(
-                              width: 5,
-                              child: VerticalDivider(width: 1),
+                          if (widget.focusedCategory == null)
+                            ForgeNavTile(
+                              key: const ValueKey('sidebar-about'),
+                              label: appStrings(context).about,
+                              icon: Icons.info_outline,
+                              indent: 8,
+                              selected: widget.location == '/about',
+                              onTap: () => context.go('/about'),
                             ),
-                          ),
-                        ),
-                      ],
-                      Expanded(
-                        child: ColoredBox(
-                          key: const ValueKey('workbench-content-surface'),
-                          color: _contentSurfaceColor(context),
-                          child: Semantics(
-                            container: true,
-                            explicitChildNodes: true,
-                            child: widget.child,
-                          ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ),
+                  MouseRegion(
+                    cursor: SystemMouseCursors.resizeColumn,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (details) => setState(() {
+                        _sidebarWidth = (_sidebarWidth + details.delta.dx)
+                            .clamp(200, 320);
+                      }),
+                      child: const SizedBox(
+                        width: 5,
+                        child: VerticalDivider(width: 1),
+                      ),
+                    ),
+                  ),
+                ],
+                Expanded(
+                  key: const ValueKey('desktop-route-content'),
+                  child: ColoredBox(
+                    key: const ValueKey('workbench-content-surface'),
+                    color: _contentSurfaceColor(context),
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      child: widget.child,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -419,7 +412,7 @@ class _DesktopWorkbenchShellState extends State<DesktopWorkbenchShell> {
           child: child,
         );
 
-  Widget _titlebar() {
+  Widget _titlebar({required bool compact}) {
     final window = DesktopWindowScope.maybeOf(context);
     return ForgeShellSurface(
       titlebar: true,
@@ -440,14 +433,15 @@ class _DesktopWorkbenchShellState extends State<DesktopWorkbenchShell> {
                         ? 80
                         : 6),
               ),
-              IconButton(
-                tooltip: _sidebarVisible
-                    ? appStrings(context).collapseSidebar
-                    : appStrings(context).expandSidebar,
-                onPressed: () =>
-                    setState(() => _sidebarVisible = !_sidebarVisible),
-                icon: const Icon(Icons.vertical_split_outlined, size: 18),
-              ),
+              if (!compact)
+                IconButton(
+                  tooltip: _sidebarVisible
+                      ? appStrings(context).collapseSidebar
+                      : appStrings(context).expandSidebar,
+                  onPressed: () =>
+                      setState(() => _sidebarVisible = !_sidebarVisible),
+                  icon: const Icon(Icons.vertical_split_outlined, size: 18),
+                ),
               IconButton(
                 key: const ValueKey('workbench-back'),
                 tooltip: appStrings(context).previousPage,
@@ -519,8 +513,7 @@ class _DesktopWorkbenchShellState extends State<DesktopWorkbenchShell> {
               if (widget.focusedCategory == null &&
                   MultiWindowManager.isSupported &&
                   window?.ready == true &&
-                  MediaQuery.sizeOf(context).width >=
-                      NavigationPolicy.compactWidthBreakpoint) ...[
+                  !compact) ...[
                 if (_currentModule case final module?
                     when module.isSupportedOn(widget.platform))
                   IconButton(
@@ -542,7 +535,7 @@ class _DesktopWorkbenchShellState extends State<DesktopWorkbenchShell> {
                   onPressed: () => unawaited(_manageWindows()),
                 ),
               ],
-              _dragRegion(const SizedBox(width: 24, height: 48)),
+              if (!compact) _dragRegion(const SizedBox(width: 24, height: 48)),
               const ThemeModeButton(),
               _captionButton(
                 'toggleFullscreen',

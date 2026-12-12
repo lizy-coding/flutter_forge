@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "id": "forge",
+  "version": "0.2.0",
+  "rules": [
+    {
+      "id": "window_started",
+      "event": "forge.window.open",
+      "phase": "started",
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "window_open",
+          "phase": "started"
+        },
+        "captures": {
+          "operation_id": "operationId",
+          "session_id": "sessionId",
+          "module_path": "modulePath",
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "error_type": "errorType"
+        }
+      },
+      "attributes": [
+        "module_path",
+        "controller_id",
+        "elapsed_ms",
+        "error_type"
+      ]
+    },
+    {
+      "id": "window_succeeded",
+      "event": "forge.window.open",
+      "phase": "succeeded",
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "window_open",
+          "phase": "succeeded"
+        },
+        "captures": {
+          "operation_id": "operationId",
+          "session_id": "sessionId",
+          "module_path": "modulePath",
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "error_type": "errorType"
+        }
+      },
+      "attributes": [
+        "module_path",
+        "controller_id",
+        "elapsed_ms",
+        "error_type"
+      ]
+    },
+    {
+      "id": "window_failed",
+      "event": "forge.window.open",
+      "phase": "failed",
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "window_open",
+          "phase": "failed"
+        },
+        "captures": {
+          "operation_id": "operationId",
+          "session_id": "sessionId",
+          "module_path": "modulePath",
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "error_type": "errorType"
+        }
+      },
+      "attributes": [
+        "module_path",
+        "controller_id",
+        "elapsed_ms",
+        "error_type"
+      ]
+    },
+    {
+      "id": "window_timed_out",
+      "event": "forge.window.open",
+      "phase": "timed_out",
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "window_open",
+          "phase": "timed_out"
+        },
+        "captures": {
+          "operation_id": "operationId",
+          "session_id": "sessionId",
+          "module_path": "modulePath",
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "error_type": "errorType"
+        }
+      },
+      "attributes": [
+        "module_path",
+        "controller_id",
+        "elapsed_ms",
+        "error_type"
+      ]
+    },
+    {
+      "id": "create_window",
+      "event": "forge.window.create_window",
+      "phase": "observed",
+      "attributes": [
+        "controller_id",
+        "elapsed_ms",
+        "category",
+        "module_path"
+      ],
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "create_window"
+        },
+        "captures": {
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "category": "category",
+          "module_path": "modulePath"
+        }
+      }
+    },
+    {
+      "id": "reuse_window",
+      "event": "forge.window.reuse_window",
+      "phase": "observed",
+      "attributes": [
+        "controller_id",
+        "elapsed_ms",
+        "category",
+        "module_path"
+      ],
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "reuse_window"
+        },
+        "captures": {
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "category": "category",
+          "module_path": "modulePath"
+        }
+      }
+    },
+    {
+      "id": "startup_failed",
+      "event": "forge.window.startup_failed",
+      "phase": "observed",
+      "attributes": [
+        "controller_id",
+        "elapsed_ms",
+        "category",
+        "module_path"
+      ],
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "startup_failed"
+        },
+        "captures": {
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "category": "category",
+          "module_path": "modulePath"
+        }
+      }
+    },
+    {
+      "id": "show_window_failed",
+      "event": "forge.window.show_window_failed",
+      "phase": "observed",
+      "attributes": [
+        "controller_id",
+        "elapsed_ms",
+        "category",
+        "module_path"
+      ],
+      "json": {
+        "prefix": "[multi-window] ",
+        "equals": {
+          "operation": "show_window_failed"
+        },
+        "captures": {
+          "controller_id": "controllerId",
+          "elapsed_ms": "elapsedMs",
+          "category": "category",
+          "module_path": "modulePath"
+        }
+      }
+    }
+  ]
+}

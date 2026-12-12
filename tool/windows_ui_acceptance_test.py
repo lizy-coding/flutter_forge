@@ -4,7 +4,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, Mock
-from windows_ui_acceptance import CASES, DEFAULT_CASES, Session, Blocked, run_case, validate_application_log, manual_start_menu_pid, activation_evidence, wait_for_start_menu_acknowledgement, configure_diagnostics
+from windows_ui_acceptance import CASES, DEFAULT_CASES, Session, Blocked, run_case, validate_application_log, manual_start_menu_pid, activation_evidence, wait_for_start_menu_acknowledgement, configure_diagnostics, TREE_TITLE, TREE_ROOT, OTHER_TITLE, OTHER_ROOT
 
 
 class Window:
@@ -37,13 +37,23 @@ class FakeSession:
     def attach_monitor(self):
         pass
 
-    def open_category(self, main, title, ready=True):
+    def open_module(self, main, title=TREE_TITLE, marker=TREE_ROOT, existing=False):
         found = next((w for w in self.live if w.title == title), None)
         if not found:
             self.sequence += 1
             found = Window(title, self.sequence)
             self.live.append(found)
-        return found if ready else None
+        return found
+
+    def expect_count(self, expected):
+        if len(self.live) != expected:
+            raise AssertionError('Unexpected window count')
+
+    def expect_focus(self, window, reason):
+        self.actions.append(('observe-focus', window.handle))
+
+    def expect_text(self, window, text):
+        self.actions.append(('expect-text', window.handle, text))
 
     def interactive_child(self, child, name):
         self.actions.append(('interaction', child.handle))
@@ -224,10 +234,124 @@ class ScenariosTest(unittest.TestCase):
             run_case(session,case)
             self.assertFalse(session.finish_close)
 
-    def test_reopen_has_a_new_generation_and_real_caption_path(self):
+    def test_reopen_closes_then_opens_and_uses_real_caption_path(self):
         session=FakeSession()
         self.assertEqual(run_case(session,'reopen')['nativeHwnds'],[2,3])
         self.assertIn(('caption',2),session.actions)
+
+
+class ModuleAcceptanceTest(unittest.TestCase):
+    """Synthetic failures below test the harness, never Windows product evidence."""
+
+    def test_reuse_checks_same_hwnd_count_and_retained_counter(self):
+        session = FakeSession()
+        result = run_case(session, 'reuse')
+        self.assertEqual(result['nativeHwnds'], [2])
+        self.assertIn(('expect-text', 2, 'Counter: 1'), session.actions)
+
+    def test_injected_same_module_new_instance_is_rejected(self):
+        session = FakeSession()
+        original = session.open_module
+        def wrong_reuse(main, **kwargs):
+            result = original(main)
+            return Window(TREE_TITLE, 99) if kwargs.get('existing') else result
+        session.open_module = wrong_reuse
+        with self.assertRaisesRegex(AssertionError, 'Same-module'):
+            run_case(session, 'reuse')
+
+    def test_same_category_modules_have_distinct_handles(self):
+        session = FakeSession()
+        self.assertEqual(run_case(session, 'distinct_modules')['nativeHwnds'], [2, 3])
+
+    def test_injected_cross_module_reuse_is_rejected(self):
+        session = FakeSession()
+        original = session.open_module
+        session.open_module = lambda main, *args: (session.live[-1] if args else original(main))
+        with self.assertRaisesRegex(AssertionError, 'Different modules'):
+            run_case(session, 'distinct_modules')
+
+    def test_injected_duplicate_window_is_rejected(self):
+        session = FakeSession()
+        original = session.open_module
+        def duplicate(main, **kwargs):
+            result = original(main)
+            if kwargs.get('existing'):
+                session.live.append(Window(TREE_TITLE, 99))
+            return result
+        session.open_module = duplicate
+        with self.assertRaisesRegex(AssertionError, 'window count'):
+            run_case(session, 'reuse')
+
+    def test_close_focus_observed_before_reopen_can_activate_main(self):
+        session = FakeSession()
+        run_case(session, 'reopen')
+        self.assertLess(session.actions.index(('caption', 2)),
+                        session.actions.index(('observe-focus', 1)))
+        self.assertLess(session.actions.index(('observe-focus', 1)),
+                        session.actions.index(('interaction', 3)))
+
+    def test_module_open_separates_creation_frame_focus_and_main_content(self):
+        session = Session.__new__(Session)
+        main, child = Window('Flutter Forge', 1), Window(TREE_TITLE, 2)
+        events = []
+        session.text_visible = lambda *_: False
+        session.button = lambda window, label: events.append(('click', label))
+        session.expect_text = lambda window, text: events.append(('content', window.handle, text))
+        session.record = lambda phase, **_: events.append(('record', phase))
+        session.windows = lambda: [main, child]
+        child.is_visible = lambda: True
+        session.expect_focus = lambda *_: events.append(('focus-observation',))
+        session.picture = lambda *_, **kwargs: events.append(('screenshot', kwargs['activate']))
+        self.assertIs(session.open_module(main), child)
+        self.assertEqual([e[1] for e in events if e[0] == 'click'],
+                         ['基础机制', TREE_TITLE, '在专注窗口打开'])
+        self.assertLess(events.index(('record', 'window-created-or-found')),
+                        events.index(('focus-observation',)))
+        self.assertLess(events.index(('screenshot', False)), events.index(('focus-observation',)))
+        self.assertEqual(events[-1], ('record', 'main-location-after'))
+
+    def test_injected_focus_failure_is_recorded_without_activation(self):
+        session = Session.__new__(Session)
+        session.record, session.focus = Mock(), Mock()
+        user32 = SimpleNamespace(GetForegroundWindow=lambda: 99)
+        with patch('windows_ui_acceptance.ctypes.windll', SimpleNamespace(user32=user32), create=True), \
+                patch('windows_ui_acceptance.wait', side_effect=TimeoutError):
+            with self.assertRaises(TimeoutError):
+                session.expect_focus(Window(TREE_TITLE, 2), 'module-open')
+        session.focus.assert_not_called()
+        self.assertEqual(session.record.call_args.kwargs['status'], 'FAIL')
+        self.assertEqual(session.record.call_args.kwargs['foregroundHwnd'], 99)
+
+    def test_fresh_root_and_zero_counter_are_required_after_reopen(self):
+        session = Session.__new__(Session)
+        child = Mock()
+        back = Mock()
+        back.window_text.return_value = '返回上一页'
+        back.is_enabled.return_value = False
+        child.descendants.return_value = [back]
+        session.expect_text, session.button, session.picture = Mock(), Mock(), Mock()
+        session.interactive_child(child, 'fresh')
+        self.assertEqual([c.args[1] for c in session.expect_text.call_args_list],
+                         [TREE_ROOT, 'Counter: 0', 'Counter: 1'])
+        back.is_enabled.return_value = True
+        with self.assertRaisesRegex(AssertionError, 'root'):
+            session.interactive_child(child, 'stale')
+
+    def test_injected_stale_counter_on_reopen_fails(self):
+        session = Session.__new__(Session)
+        child, back = Mock(), Mock()
+        back.window_text.return_value = '返回上一页'
+        back.is_enabled.return_value = False
+        child.descendants.return_value = [back]
+        session.button = Mock()
+        session.picture = Mock()
+        def expect_text(window, text):
+            if text == 'Counter: 0':
+                raise TimeoutError('Injected stale counter is still 1')
+        session.expect_text = expect_text
+        with self.assertRaisesRegex(TimeoutError, 'Injected stale'):
+            session.interactive_child(child, 'reopened')
+        session.picture.assert_not_called()
 
 
 class ApplicationLogTest(unittest.TestCase):

@@ -350,67 +350,78 @@ class ModuleCard extends StatelessWidget {
                 ],
               ),
             )
-          : Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 360;
+                return Padding(
+                  padding: EdgeInsets.all(compact ? 12 : 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          module.titleFor(context),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      Chip(
-                        visualDensity: VisualDensity.compact,
-                        label: Text(module.difficulty.labelFor(context)),
-                      ),
-                      if (platform.isWeb)
-                        IconButton(
-                          key: ValueKey('open-tab:${module.path}'),
-                          tooltip: appStrings(context).newTab,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => launchUrl(
-                            Uri.base.replace(fragment: module.path),
-                            webOnlyWindowName: '_blank',
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              module.titleFor(context),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
                           ),
-                          icon: const Icon(Icons.open_in_new_rounded, size: 19),
+                          if (!compact)
+                            Chip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(module.difficulty.labelFor(context)),
+                            ),
+                          if (platform.isWeb)
+                            IconButton(
+                              key: ValueKey('open-tab:${module.path}'),
+                              tooltip: appStrings(context).newTab,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => launchUrl(
+                                Uri.base.replace(fragment: module.path),
+                                webOnlyWindowName: '_blank',
+                              ),
+                              icon: const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 19,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        available
+                            ? module.subtitleFor(context)
+                            : appStrings(context).unsupported,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (!compact && concepts.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            for (final concept in concepts)
+                              Chip(
+                                visualDensity: VisualDensity.compact,
+                                label: Text(concept),
+                              ),
+                          ],
                         ),
+                      ],
+                      const SizedBox(height: 6),
+                      if (!compact) Text(appStrings(context).chineseExperiment),
+                      Text(
+                        appStrings(context).estimatedTime(
+                          module.estimatedMinutes,
+                          module.status.labelFor(context),
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    available
-                        ? module.subtitleFor(context)
-                        : appStrings(context).unsupported,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final concept in concepts)
-                        Chip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(concept),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(appStrings(context).chineseExperiment),
-                  Text(
-                    appStrings(context).estimatedTime(
-                      module.estimatedMinutes,
-                      module.status.labelFor(context),
-                    ),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
     );
   }

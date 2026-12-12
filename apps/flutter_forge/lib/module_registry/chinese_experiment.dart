@@ -1,4 +1,3 @@
-import 'package:flutter/scheduler.dart';
 import '../l10n/forge_localization_delegates.dart';
 import 'package:go_router/go_router.dart';
 import 'package:forge_localization/forge_localization.dart';
@@ -153,17 +152,15 @@ class _ExperimentNavigatorLocaleState extends State<ExperimentNavigatorLocale> {
   }
 
   void _routeChanged() {
-    // Pop notifications can occur while Navigator is building its children.
-    if (WidgetsBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+    // Initial Router attachment can build while the scheduler is still idle.
+    // Always coalesce notifications until the frame has finished.
+    if (_framePending) return;
+    _framePending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _framePending = false;
       _updatePath();
-    } else if (!_framePending) {
-      _framePending = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _framePending = false;
-        _updatePath();
-      });
-      WidgetsBinding.instance.ensureVisualUpdate();
-    }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override

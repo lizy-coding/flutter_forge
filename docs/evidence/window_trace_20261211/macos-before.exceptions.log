@@ -1,0 +1,12 @@
+# Actual macOS Debug exception excerpt; raw original lines 33-36; synthetic=false
+══╡ EXCEPTION CAUGHT BY FOUNDATION LIBRARY ╞════════════════════════════════════════════════════════
+The following assertion was thrown while dispatching notifications for Listenable:
+setState() or markNeedsBuild() called during build.
+This ExperimentNavigatorLocale widget cannot be marked as needing to build because the framework is
+
+# Actual macOS Debug exception excerpt; raw original lines 105-108; synthetic=false
+══╡ EXCEPTION CAUGHT BY FOUNDATION LIBRARY ╞════════════════════════════════════════════════════════
+The following assertion was thrown while dispatching notifications for Listenable:
+setState() or markNeedsBuild() called during build.
+This ExperimentNavigatorLocale widget cannot be marked as needing to build because the framework is
+

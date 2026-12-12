@@ -29,6 +29,35 @@ const _neutral = AppThemeSelection(palette: AppThemePalette.graphiteForge);
 
 void main() {
   setUp(useAppInfoFixture);
+  testWidgets('a narrow window hides the sidebar and keeps its route', (
+    tester,
+  ) async {
+    _mockHost(tester);
+    final router = await _pump(tester);
+    router.go('/category/basic');
+    await tester.pumpAndSettle();
+
+    final sidebar = find.byKey(const ValueKey('workbench-sidebar'));
+    final category = find.byKey(const ValueKey('category-page:basic'));
+    expect(sidebar, findsOneWidget);
+    final routeContent = tester.element(category);
+
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    await tester.pumpAndSettle();
+    expect(sidebar, findsNothing);
+    expect(tester.element(category), same(routeContent));
+    expect(
+      find.byKey(const ValueKey('workbench-home-button')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.binding.setSurfaceSize(const Size(800, 600));
+    await tester.pumpAndSettle();
+    expect(sidebar, findsOneWidget);
+    expect(tester.element(category), same(routeContent));
+  }, variant: _desktopPlatforms);
+
   testWidgets('sidebar keyboard activates categories and modules', (
     tester,
   ) async {

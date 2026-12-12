@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/services.dart';
@@ -47,6 +50,160 @@ void main() {
       expect((await manager.moduleWindows()).single.windowId, second);
     },
   );
+
+  group('Trace Diagnose open lifecycle', () {
+    late List<Map<String, Object>> events;
+    late _FakeMultiWindowPlatform platform;
+    late MultiWindowManager manager;
+
+    void capture(Map<String, Object> event) {
+      events.add(event);
+      debugPrint(
+        '[multi-window] ${jsonEncode({...event, 'synthetic': true, 'capture': 'flutter-test-fake-platform'})}',
+      );
+    }
+
+    List<Map<String, Object>> getLifecycle() =>
+        events.where((event) => event['operation'] == 'window_open').toList();
+
+    void expectPair(String phase) {
+      final lifecycle = getLifecycle();
+      expect(lifecycle.map((event) => event['phase']), ['started', phase]);
+      expect(lifecycle.first['sessionId'], lifecycle.last['sessionId']);
+      expect(lifecycle.first['operationId'], lifecycle.last['operationId']);
+      expect(lifecycle.first['modulePath'], '/tree-state');
+      expect(lifecycle.last['elapsedMs'], isA<int>());
+      expect(lifecycle.last, isNot(contains('error')));
+      expect(lifecycle.last, isNot(contains('stackTrace')));
+    }
+
+    setUp(() {
+      events = [];
+      platform = _FakeMultiWindowPlatform();
+      manager = MultiWindowManager.forTesting(
+        platform,
+        diagnosticSink: capture,
+      );
+    });
+
+    test('creation and reuse have distinct paired attempt IDs', () async {
+      final created = await manager.createModuleWindow('/tree-state');
+      expectPair('succeeded');
+      final firstId = getLifecycle().first['operationId'];
+      events.clear();
+      expect(await manager.createModuleWindow('/tree-state'), created);
+      expectPair('succeeded');
+      expect(getLifecycle().first['operationId'], isNot(firstId));
+      expect(events[1]['operation'], 'reuse_window');
+      expect(platform.createRequests, hasLength(1));
+    });
+
+    test('coalesced callers share one start and terminal', () async {
+      final ready = Completer<void>();
+      platform.beforeReady = (_) => ready.future;
+      final first = manager.createModuleWindow('/tree-state');
+      final second = manager.createModuleWindow('/tree-state');
+      expect(identical(first, second), isTrue);
+      ready.complete();
+      expect(await Future.wait([first, second]), ['created-1', 'created-1']);
+      expectPair('succeeded');
+    });
+
+    test('parallel modules keep independent operation identities', () async {
+      await Future.wait([
+        manager.createModuleWindow('/tree-state'),
+        manager.createModuleWindow('/microtask'),
+      ]);
+      final lifecycle = getLifecycle();
+      expect(lifecycle, hasLength(4));
+      final starts = lifecycle.where((event) => event['phase'] == 'started');
+      expect(starts.map((event) => event['operationId']).toSet(), hasLength(2));
+      expect(starts.map((event) => event['sessionId']).toSet(), hasLength(1));
+      for (final start in starts) {
+        final end = lifecycle.singleWhere(
+          (event) =>
+              event['phase'] == 'succeeded' &&
+              event['operationId'] == start['operationId'],
+        );
+        expect(end['modulePath'], start['modulePath']);
+      }
+    });
+
+    test('pre-controller failure closes lifecycle and allows retry', () async {
+      platform.failedCreateAttempts.add(1);
+      await expectLater(
+        manager.createModuleWindow('/tree-state'),
+        throwsStateError,
+      );
+      expectPair('failed');
+      expect(getLifecycle().last, isNot(contains('controllerId')));
+      final firstId = getLifecycle().first['operationId'];
+      events.clear();
+      await manager.createModuleWindow('/tree-state');
+      expectPair('succeeded');
+      expect(getLifecycle().first['operationId'], isNot(firstId));
+    });
+
+    test('timeout comes from exception type, not error wording', () async {
+      platform.beforeReady = (_) async =>
+          throw StateError('timeout mentioned in message');
+      await expectLater(
+        manager.createModuleWindow('/tree-state'),
+        throwsStateError,
+      );
+      expectPair('failed');
+      events.clear();
+      platform.beforeReady = (_) async =>
+          throw TimeoutException('injected readiness timeout');
+      await expectLater(
+        manager.createModuleWindow('/tree-state'),
+        throwsA(isA<TimeoutException>()),
+      );
+      expectPair('timed_out');
+      expect(getLifecycle().last['errorType'], 'TimeoutException');
+    });
+
+    test('inventory errors before creation also receive a terminal', () async {
+      platform.readWindows = () async =>
+          throw StateError('injected inventory error');
+      await expectLater(
+        manager.createModuleWindow('/tree-state'),
+        throwsStateError,
+      );
+      expectPair('failed');
+      expect(platform.createRequests, isEmpty);
+    });
+
+    test('recoverable show failure ends with succeeded', () async {
+      platform.windows.add(
+        const MultiWindowController(
+          windowId: 'stale',
+          arguments: '{"type":"module","modulePath":"/tree-state"}',
+          nativeController: null,
+        ),
+      );
+      platform.failShowWindowIds.add('stale');
+      await manager.createModuleWindow('/tree-state');
+      expectPair('succeeded');
+      expect(events.map((event) => event['operation']), [
+        'window_open',
+        'show_window_failed',
+        'create_window',
+        'window_open',
+      ]);
+    });
+
+    test('diagnostic sink failures do not change window results', () async {
+      manager = MultiWindowManager.forTesting(
+        platform,
+        diagnosticSink: (_) =>
+            throw StateError('injected diagnostic sink failure'),
+      );
+      expect(await manager.createModuleWindow('/tree-state'), 'created-1');
+      expect(await manager.createModuleWindow('/tree-state'), 'created-1');
+      expect(platform.createRequests, hasLength(1));
+    });
+  });
 
   test(
     'native cleanup waits for inventory removal, not just the close reply',
@@ -136,11 +293,14 @@ void main() {
     expect(windowId, 'live');
     expect(platform.shownWindowIds, ['live']);
     expect(platform.createdWindowIds, isEmpty);
-    expect(diagnostics.single, containsPair('operation', 'reuse_window'));
-    expect(diagnostics.single, containsPair('category', 'basic'));
-    expect(diagnostics.single, containsPair('argumentsType', 'String'));
-    expect(diagnostics.single, containsPair('controllerId', 'live'));
-    expect(diagnostics.single['elapsedMs'], isA<int>());
+    final reused = diagnostics.singleWhere(
+      (event) => event['operation'] == 'reuse_window',
+    );
+    expect(reused, containsPair('operation', 'reuse_window'));
+    expect(reused, containsPair('category', 'basic'));
+    expect(reused, containsPair('argumentsType', 'String'));
+    expect(reused, containsPair('controllerId', 'live'));
+    expect(reused['elapsedMs'], isA<int>());
   });
 
   test('concurrent requests for one category create one window', () async {
@@ -405,11 +565,14 @@ void main() {
     expect(platform.createdWindowIds, ['created-1']);
     expect(manager.isCategoryOpen(ModuleCategory.state), isTrue);
     expect(diagnostics.map((fields) => fields['operation']), [
+      'window_open',
       'show_window_failed',
       'create_window',
+      'window_open',
     ]);
-    expect(diagnostics.first, contains('error'));
-    expect(diagnostics.first, contains('stackTrace'));
+    expect(diagnostics[1], contains('error'));
+    expect(diagnostics[1], contains('stackTrace'));
+    expect(diagnostics.last['phase'], 'succeeded');
   });
 
   test(
@@ -501,6 +664,141 @@ void main() {
       ('category', MultiWindowManager.themeSelectionMethod, 'dark'),
     ]);
   });
+
+  for (final stalled in [false, true]) {
+    test(
+      'locale broadcast continues after a ${stalled ? 'silent' : 'closed'} child',
+      () async {
+        final delivery = Completer<void>();
+        final platform = _FakeMultiWindowPlatform()
+          ..windows.addAll([
+            _categoryWindow('unavailable', ModuleCategory.basic),
+            _categoryWindow('healthy', ModuleCategory.ui),
+          ])
+          ..beforeInvoke = (controller) async {
+            if (controller.windowId != 'unavailable') return;
+            if (stalled) {
+              await delivery.future;
+            } else {
+              throw StateError('child closed during broadcast');
+            }
+          };
+        final manager = MultiWindowManager.forTesting(
+          platform,
+          startupTimeout: const Duration(milliseconds: 20),
+        )..configureLocale('main', 'system');
+
+        await manager.updateLocalePreference('en');
+        expect(platform.invocations.map((call) => call.$1), [
+          'unavailable',
+          'healthy',
+        ]);
+        expect(platform.invocations.last.$3, {
+          'preference': 'en',
+          'revision': 1,
+        });
+        delivery.complete();
+        await manager.updateLocalePreference('zh');
+        expect(platform.invocations.last.$3, {
+          'preference': 'zh',
+          'revision': 2,
+        });
+      },
+    );
+  }
+
+  for (final stalled in [false, true]) {
+    test(
+      'locale preference survives ${stalled ? 'silent' : 'failed'} inventory',
+      () async {
+        final inventory = Completer<List<MultiWindowController>>();
+        final platform = _FakeMultiWindowPlatform()
+          ..readWindows = () async {
+            if (stalled) return inventory.future;
+            throw StateError('inventory unavailable');
+          };
+        final manager = MultiWindowManager.forTesting(
+          platform,
+          startupTimeout: const Duration(milliseconds: 20),
+        );
+        await manager.updateLocalePreference('en');
+        expect(manager.localeSnapshot, {'preference': 'en', 'revision': 1});
+        expect(platform.invocations, isEmpty);
+        inventory.complete([]);
+        platform.readWindows = null;
+        await manager.createCategoryWindow(ModuleCategory.basic);
+        final arguments = MultiWindowManager.parseArguments(
+          platform.createRequests.single.arguments,
+        );
+        expect(arguments.localePreference, 'en');
+        expect(arguments.localeRevision, 1);
+      },
+    );
+  }
+
+  test(
+    'reuse timeout releases pending request without closing a live window',
+    () async {
+      final firstShow = Completer<void>();
+      final secondShow = Completer<void>();
+      final diagnostics = <Map<String, Object>>[];
+      final platform = _FakeMultiWindowPlatform()
+        ..windows.add(_categoryWindow('live', ModuleCategory.basic))
+        ..beforeShow = (_) => firstShow.future;
+      final manager = MultiWindowManager.forTesting(
+        platform,
+        startupTimeout: const Duration(milliseconds: 20),
+        diagnosticSink: diagnostics.add,
+      );
+      await expectLater(
+        manager.createCategoryWindow(ModuleCategory.basic),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(platform.closedWindowIds, isEmpty);
+      expect(
+        diagnostics.where(
+          (event) => event['operation'] == 'show_window_failed',
+        ),
+        hasLength(1),
+      );
+      expect(diagnostics.last['phase'], 'timed_out');
+      platform.beforeShow = (_) => secondShow.future;
+      final retry = manager.createCategoryWindow(ModuleCategory.basic);
+      firstShow.complete();
+      await Future<void>.delayed(Duration.zero);
+      final concurrent = manager.createCategoryWindow(ModuleCategory.basic);
+      expect(identical(retry, concurrent), isTrue);
+      secondShow.complete();
+      expect(await retry, 'live');
+      expect(await concurrent, 'live');
+      expect(platform.shownWindowIds, ['live', 'live']);
+      expect(platform.createdWindowIds, isEmpty);
+      expect(platform.closedWindowIds, isEmpty);
+    },
+  );
+
+  test('reuse failure also bounds its recovery inventory read', () async {
+    final inventory = Completer<List<MultiWindowController>>();
+    final platform = _FakeMultiWindowPlatform()
+      ..windows.add(_categoryWindow('live', ModuleCategory.basic));
+    platform.beforeShow = (_) async {
+      platform.readWindows = () => inventory.future;
+      throw StateError('show unavailable');
+    };
+    final manager = MultiWindowManager.forTesting(
+      platform,
+      startupTimeout: const Duration(milliseconds: 20),
+    );
+    await expectLater(
+      manager.createCategoryWindow(ModuleCategory.basic),
+      throwsA(isA<TimeoutException>()),
+    );
+    inventory.complete(platform.windows);
+    platform.readWindows = null;
+    platform.beforeShow = null;
+    expect(await manager.createCategoryWindow(ModuleCategory.basic), 'live');
+    expect(platform.createdWindowIds, isEmpty);
+  });
 }
 
 MultiWindowController _categoryWindow(
@@ -519,6 +817,8 @@ class _FakeMultiWindowPlatform implements MultiWindowPlatform {
   final List<String> createdWindowIds = [];
   final List<String> closedWindowIds = [];
   Future<void> Function(MultiWindowController)? beforeReady;
+  Future<void> Function(MultiWindowController)? beforeShow;
+  Future<void> Function(MultiWindowController)? beforeInvoke;
   bool failClose = false;
   final List<(String, String, Object?)> invocations = [];
   final List<WindowConfiguration> createRequests = [];
@@ -553,6 +853,7 @@ class _FakeMultiWindowPlatform implements MultiWindowPlatform {
   @override
   Future<void> showWindow(MultiWindowController controller) async {
     shownWindowIds.add(controller.windowId);
+    await beforeShow?.call(controller);
     if (failShowWindowIds.contains(controller.windowId)) {
       windows.removeWhere((window) => window.windowId == controller.windowId);
       throw StateError('window closed before show');
@@ -578,5 +879,6 @@ class _FakeMultiWindowPlatform implements MultiWindowPlatform {
     Object? arguments,
   ) async {
     invocations.add((controller.windowId, method, arguments));
+    await beforeInvoke?.call(controller);
   }
 }

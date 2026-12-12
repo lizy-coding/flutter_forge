@@ -172,11 +172,19 @@ void main() {
         const AppThemeSelection(palette: AppThemePalette.graphiteForge),
       ),
     );
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('learning-home-search')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'RenderObject');
     await tester.pumpAndSettle();
+    expect(find.text('三棵树与生命周期').hitTestable(), findsOneWidget);
     await tester.tap(find.text('三棵树与生命周期'));
+    tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/tree-state');
     router.pop();

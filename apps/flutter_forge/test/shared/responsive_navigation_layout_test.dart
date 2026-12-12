@@ -92,6 +92,89 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an active route keeps its state across layout breakpoints', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(599, 360));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final module = AppRouteTable.modules.first;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdaptiveAppShell(
+          platform: _android,
+          modules: AppRouteTable.modules,
+          location: module.path,
+          child: const TextField(key: ValueKey('route-input')),
+        ),
+      ),
+    );
+    final input = find.byKey(const ValueKey('route-input'));
+    await tester.enterText(input, '实验参数');
+    final beforeResize = tester.state<EditableTextState>(
+      find.byType(EditableText),
+    );
+
+    for (final (width, rail, sidebar) in [
+      (600.0, true, false),
+      (1024.0, false, true),
+      (599.0, false, false),
+    ]) {
+      await tester.binding.setSurfaceSize(Size(width, 360));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('navigation-rail')),
+        findsNWidgets(rail ? 1 : 0),
+      );
+      expect(
+        find.byKey(const ValueKey('expanded-sidebar')),
+        findsNWidgets(sidebar ? 1 : 0),
+      );
+      expect(
+        tester.state<EditableTextState>(find.byType(EditableText).last),
+        same(beforeResize),
+      );
+      expect(find.text('实验参数'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('narrow web cards keep the module and new-tab targets', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final module = AppRouteTable.modules.firstWhere(
+      (module) => module.category == ModuleCategory.basic,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: CategoryHomePage(
+          category: ModuleCategory.basic,
+          modules: AppRouteTable.modules,
+          platform: const AppPlatformSnapshot(platform: AppTargetPlatform.web),
+        ),
+      ),
+    );
+
+    final card = find.byKey(ValueKey('module:${module.path}'));
+    expect(card.hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('open-tab:${module.path}')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(Chip)),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('category content changes from one to two columns', (
     tester,
   ) async {

@@ -9,6 +9,7 @@ from datetime import datetime
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import subprocess
@@ -213,6 +214,12 @@ def configure_diagnostics(text):
             'interpretation': 'Log observation only; does not establish window damage or full acceptance'}
 
 
+TREE_TITLE = '三棵树与生命周期'
+TREE_ROOT = 'Flutter 三棵树 & 生命周期示例'
+OTHER_TITLE = '事件循环与微任务'
+OTHER_ROOT = 'Flutter 事件机制学习'
+
+
 class Session:
     def __init__(self, exe, output, procdump=None, launch_mode='direct'):
         if launch_mode not in ('direct', 'manual-start-menu'):
@@ -254,9 +261,10 @@ class Session:
             def unique_control():
                 candidates = []
                 for candidate in window.descendants(control_type='Button'):
-                    label = candidate.window_text().strip()
+                    label = ' '.join(candidate.window_text().split())
+                    expected = ' '.join(name.split())
                     # Flutter may combine a semantic label with its visible text.
-                    matches = label == name or label in (f'{name}. {name}', f'{name}。 {name}')
+                    matches = label == expected or label in (f'{expected}. {expected}', f'{expected}。 {expected}')
                     if matches and candidate.is_visible() and candidate.is_enabled():
                         candidates.append(candidate)
                 if len(candidates) > 1:
@@ -272,8 +280,9 @@ class Session:
         except Exception as error:
             raise Blocked(f'Physical UIA click unavailable: {name}: {error}') from error
 
-    def picture(self, window, name):
-        self.focus(window)
+    def picture(self, window, name, activate=True):
+        if activate:
+            self.focus(window)
         try:
             image = window.capture_as_image()
         except Exception as error:
@@ -288,16 +297,75 @@ class Session:
         if colors is not None and len(colors) < 4:
             raise AssertionError('Uniform/blank client surface')
 
-    def open_category(self, main, title, ready=True):
-        self.button(main, title)
-        self.button(main, '在新窗口打开')
-        return self.window(title) if ready else None
+    def record(self, phase, **fields):
+        event = {'phase': phase, 'time': datetime.now().astimezone().isoformat(), **fields}
+        with (self.output / 'window-observations.jsonl').open('a', encoding='utf-8') as stream:
+            stream.write(json.dumps(event, ensure_ascii=False) + '\n')
+        return event
+
+    def text_visible(self, window, text):
+        return any(text in c.window_text() and c.is_visible() for c in window.descendants())
+
+    def expect_text(self, window, text):
+        wait(lambda: self.text_visible(window, text))
+
+    def expect_focus(self, window, reason):
+        # Observe without screenshots/button helpers actively changing focus.
+        expected = window.handle
+        try:
+            wait(lambda: ctypes.windll.user32.GetForegroundWindow() == expected, 5)
+        finally:
+            actual = ctypes.windll.user32.GetForegroundWindow()
+            self.record('focus', reason=reason, expectedHwnd=expected, foregroundHwnd=actual,
+                        status='PASS' if actual == expected else 'FAIL')
+
+    def expect_count(self, expected):
+        try:
+            wait(lambda: len(self.windows()) == expected)
+        finally:
+            windows = self.windows()
+            self.record('window-count', expected=expected, actual=len(windows),
+                        status='PASS' if len(windows) == expected else 'FAIL',
+                        hwnds=[w.handle for w in windows])
+
+    def open_module(self, main, title=TREE_TITLE, marker=TREE_ROOT, existing=False):
+        # Module page toolbar has one unambiguous explicit open action.
+        if not self.text_visible(main, marker):
+            self.button(main, '基础机制')
+            self.button(main, title)
+        self.expect_text(main, marker)
+        self.record('main-location-before', expectedModule=title, marker=marker,
+                    evidence='visible module content; not router instrumentation')
+        self.button(main, '在专注窗口打开')
+        self.record('open-request', module=title, expectedReuse=existing)
+        child = wait(lambda: next((w for w in self.windows() if w.window_text() == title), None))
+        self.record('window-created-or-found', module=title, hwnd=child.handle,
+                    windowCount=len(self.windows()), expectedReuse=existing)
+        wait(lambda: child.is_visible())
+        # Reused windows intentionally retain their subpage.
+        if not existing:
+            self.expect_text(child, marker)
+        self.picture(child, f'module-{child.handle}-{time.time_ns()}', activate=False)
+        self.record('first-frame-visible', module=title, hwnd=child.handle,
+                    evidence='UIA content plus nonuniform screenshot; visual review pending',
+                    rootChecked=not existing)
+        self.expect_focus(child, 'module-open')
+        self.expect_text(main, marker)
+        self.record('main-location-after', expectedModule=title, marker=marker,
+                    evidence='visible module content; not router instrumentation')
+        return child
 
     def interactive_child(self, child, name):
-        self.picture(child, name + '-category')
-        self.button(child, '三棵树与生命周期')
-        wait(lambda: any('Flutter 三棵树' in c.window_text() for c in child.descendants()))
-        self.picture(child, name + '-teaching')
+        self.expect_text(child, TREE_ROOT)
+        back = [c for c in child.descendants(control_type='Button')
+                if c.window_text().strip() == '返回上一页' and c.is_visible()]
+        if len(back) != 1 or back[0].is_enabled():
+            raise AssertionError('Module root must have one disabled local back control')
+        self.button(child, 'State 生命周期\nStatefulWidget 生命周期 + setState')
+        self.expect_text(child, 'Counter: 0')
+        self.button(child, 'setState +1')
+        self.expect_text(child, 'Counter: 1')
+        self.picture(child, name + '-state')
 
     def caption_close(self, window):
         self.caption_button(window, 'close')
@@ -423,7 +491,7 @@ class Session:
             self.monitor_log.close()
 
 
-DEFAULT_CASES = ['caption', 'alt_f4_main', 'alt_f4_child', 'main_with_child', 'reopen', 'reuse', 'rapid_categories']
+DEFAULT_CASES = ['caption', 'alt_f4_main', 'alt_f4_child', 'main_with_child', 'reopen', 'reuse', 'distinct_modules']
 CASES = [*DEFAULT_CASES, 'caption_controls', 'observation']
 
 
@@ -436,7 +504,7 @@ def run_case(session, case):
     if case == 'observation':
         for index in range(3):
             session.picture(main, f'preflight-main-{index}')
-        child = session.open_category(main, '基础机制')
+        child = session.open_module(main)
         handles.append(child.handle)
         session.interactive_child(child, 'preflight')
         observations.append({'continuousCaptures': 3, 'freshControlClick': 'PASS', 'visualReview': 'PENDING'})
@@ -446,24 +514,23 @@ def run_case(session, case):
         session.alt_f4(main)
     elif case == 'caption_controls':
         observations.append(session.caption_controls(main, 'main-caption'))
-        child = session.open_category(main, '基础机制')
+        child = session.open_module(main)
         handles.append(child.handle)
         session.interactive_child(child, 'caption-child')
         observations.append(session.caption_controls(child, 'child-caption'))
-    elif case == 'rapid_categories':
-        titles = ['基础机制', '异步并发', '架构与状态']
-        for title in titles:
-            session.open_category(main, title, ready=False)
-        children = [session.window(title) for title in titles]
-        handles = [w.handle for w in children]
-        if len(set(handles)) != 3:
-            raise AssertionError('Three categories did not produce distinct HWNDs')
-        for i, child in enumerate(children):
-            session.picture(child, f'category-{i}')
-        session.interactive_child(children[0], 'basic')
+    elif case == 'distinct_modules':
+        first = session.open_module(main)
+        second = session.open_module(main, OTHER_TITLE, OTHER_ROOT)
+        handles = [first.handle, second.handle]
+        if len(set(handles)) != 2:
+            raise AssertionError('Different modules reused the same HWND')
+        session.expect_count(3)
+        session.expect_text(first, TREE_ROOT)
+        session.expect_text(second, OTHER_ROOT)
     else:
-        child = session.open_category(main, '基础机制')
+        child = session.open_module(main)
         handles.append(child.handle)
+        session.expect_count(2)
         session.interactive_child(child, 'first')
         if case in ('alt_f4_child', 'reopen'):
             closed_handle = child.handle
@@ -472,19 +539,22 @@ def run_case(session, case):
             else:
                 session.caption_close(child)
             wait(lambda: all(w.handle != closed_handle for w in session.windows()))
+            session.expect_focus(main, 'child-close')
+            session.expect_count(1)
             if session.process.poll() is not None:
                 raise AssertionError('Closing child exited the main process')
             if case == 'reopen':
-                reopened = session.open_category(main, '基础机制')
+                reopened = session.open_module(main)
                 handles.append(reopened.handle)
+                # Root must be fresh, then the experiment must start from zero.
                 session.interactive_child(reopened, 'reopened')
+                session.expect_count(2)
         elif case == 'reuse':
-            same = session.open_category(main, '基础机制')
+            same = session.open_module(main, existing=True)
             if same.handle != child.handle:
-                raise AssertionError('Same-category window was not reused')
-            if len([w for w in session.windows() if w.window_text() == '基础机制']) != 1:
-                raise AssertionError('Duplicate category window')
-            wait(lambda: any('Flutter 三棵树' in c.window_text() for c in same.descendants()))
+                raise AssertionError('Same-module window was not reused')
+            session.expect_count(2)
+            session.expect_text(same, 'Counter: 1')
     return {**session.finish(main, close=case not in ('caption','alt_f4_main')), 'nativeHwnds': handles,
             'captionObservations': observations}
 
@@ -497,11 +567,13 @@ def main():
     parser.add_argument('--cases', nargs='+', choices=CASES, default=DEFAULT_CASES)
     parser.add_argument('--launch-mode', choices=['direct', 'manual-start-menu'], default='direct')
     parser.add_argument('--procdump', type=Path)
+    parser.add_argument('--build-info', type=Path, help='JSON provenance: source SHA, Flutter/engine, mode, version')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     report = {'status': 'RUNNING', 'runs': [], 'screenshotsReview': 'PENDING',
               'engineDestruction': 'UNVERIFIED', 'windowIdKind': 'native HWND, not Dart controller UUID',
-              'launchMode': args.launch_mode,
+              'launchMode': args.launch_mode, 'platform': platform.platform(),
+              'moduleRootEvidence': 'UIA module content; router URI not instrumented',
               'activationEvidence': 'user-attested-start-menu' if args.launch_mode == 'manual-start-menu' else 'direct-exe'}
     exit_code = 1
     started = datetime.now().astimezone().isoformat()
@@ -518,7 +590,12 @@ def main():
         except ImportError as error:
             raise Blocked('Install tool/windows_acceptance_requirements.txt') from error
         exe = args.exe.resolve(strict=True)
-        report.update(executable=str(exe), sha256=hashlib.sha256(exe.read_bytes()).hexdigest())
+        import win32api
+        version = win32api.GetFileVersionInfo(str(exe), '\\')
+        report.update(executable=str(exe), sha256=hashlib.sha256(exe.read_bytes()).hexdigest(),
+                      fileVersionWords=[version['FileVersionMS'], version['FileVersionLS']],
+                      buildInfo=json.loads(args.build_info.read_text(encoding='utf-8'))
+                          if args.build_info else 'NOT_CAPTURED')
         for case in args.cases:
             for iteration in range(args.iterations):
                 output = args.output / f'{case}-{iteration:02d}'

@@ -35,6 +35,9 @@ class MultiWindowManager {
   final MultiWindowPlatform _platform;
   final Duration _startupTimeout;
   final MultiWindowDiagnosticSink _diagnosticSink;
+  late final String _diagnosticSessionId =
+      'manager-${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(this)}';
+  int _nextOpenOperation = 0;
   // The singleton observes windows for the process lifetime.
   // ignore: cancel_subscriptions
   StreamSubscription<void>? _windowCloseListener;
@@ -62,13 +65,25 @@ class MultiWindowManager {
     _localePreference = preference;
     _localeRevision++;
     final snapshot = localeSnapshot;
-    for (final controller in await _platform.getAllWindows()) {
+    final List<MultiWindowController> controllers;
+    try {
+      controllers = await _platform.getAllWindows().timeout(_startupTimeout);
+    } catch (error) {
+      debugPrint('[multi-window] locale sync inventory failed: $error');
+      return;
+    }
+    for (final controller in controllers) {
       if (parseArguments(controller.arguments).type != WindowType.main) {
-        await _platform.invokeMethod(
-          controller,
-          localeSnapshotMethod,
-          snapshot,
-        );
+        try {
+          await _platform
+              .invokeMethod(controller, localeSnapshotMethod, snapshot)
+              .timeout(_startupTimeout);
+        } catch (error) {
+          debugPrint(
+            '[multi-window] locale sync skipped for ${controller.windowId}: '
+            '$error',
+          );
+        }
       }
     }
   }
@@ -123,10 +138,36 @@ class MultiWindowManager {
     if (!isSupported) return Future.value(null);
     final key = definition.reuseKey!;
     return _pendingWindows.putIfAbsent(key, () async {
+      final operationId = 'open-${++_nextOpenOperation}';
+      final stopwatch = Stopwatch()..start();
+      void record(String phase, {String? controllerId, Object? error}) {
+        _emitDiagnostic({
+          'operation': 'window_open',
+          'phase': phase,
+          'sessionId': _diagnosticSessionId,
+          'operationId': operationId,
+          if (definition.modulePath case final path?) 'modulePath': path,
+          if (definition.category case final category?)
+            'category': category.name,
+          if (controllerId != null) 'controllerId': controllerId,
+          'elapsedMs': stopwatch.elapsedMilliseconds,
+          if (error != null) 'errorType': error.runtimeType.toString(),
+        });
+      }
+
+      record('started');
       try {
-        return await _createWindow(key, definition);
+        final id = await _createWindow(key, definition);
+        record('succeeded', controllerId: id);
+        return id;
+      } catch (error) {
+        record(
+          error is TimeoutException ? 'timed_out' : 'failed',
+          error: error,
+        );
+        rethrow;
       } finally {
-        // The removed future is already returned to the callers.
+        // Concurrent callers share one attempt and one diagnostic lifecycle.
         unawaited(_pendingWindows.remove(key));
       }
     });
@@ -147,7 +188,7 @@ class MultiWindowManager {
       for (final c in controllers) {
         if (c.windowId == existingId) {
           try {
-            await _platform.showWindow(c);
+            await _platform.showWindow(c).timeout(_startupTimeout);
             _recordDiagnostic(
               key: key,
               arguments: c.arguments,
@@ -166,9 +207,9 @@ class MultiWindowManager {
               error: error,
               stackTrace: stackTrace,
             );
-            final liveWindowIds = (await _platform.getAllWindows())
-                .map((controller) => controller.windowId)
-                .toSet();
+            final liveWindowIds = (await _platform.getAllWindows().timeout(
+              _startupTimeout,
+            )).map((controller) => controller.windowId).toSet();
             if (liveWindowIds.contains(existingId)) rethrow;
             _removeReadyWindow(key);
             break;
@@ -310,7 +351,7 @@ class MultiWindowManager {
     Object? error,
     StackTrace? stackTrace,
   }) {
-    _diagnosticSink({
+    _emitDiagnostic({
       if (key.startsWith('category:')) 'category': key.substring(9),
       if (key.startsWith('module:')) 'modulePath': key.substring(7),
       'argumentsType': arguments.runtimeType.toString(),
@@ -320,6 +361,14 @@ class MultiWindowManager {
       if (error != null) 'error': error.toString(),
       if (stackTrace != null) 'stackTrace': stackTrace.toString(),
     });
+  }
+
+  void _emitDiagnostic(Map<String, Object> fields) {
+    try {
+      _diagnosticSink(fields);
+    } catch (_) {
+      // A diagnostic consumer must not alter window creation or cleanup.
+    }
   }
 
   bool isCategoryOpen(ModuleCategory category) =>
