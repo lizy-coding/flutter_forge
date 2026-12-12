@@ -47,6 +47,25 @@ class SceneCameraController extends ChangeNotifier {
     SceneMotionState.manual || SceneMotionState.paused => false,
   };
 
+  /// Sets a bounded, stationary orbit pose for explicit view presets.
+  void setPose({
+    double yaw = 0,
+    double pitch = initialPitch,
+    double distance = initialDistance,
+  }) {
+    if (![yaw, pitch, distance].every((v) => v.isFinite)) {
+      throw ArgumentError('Camera pose must be finite.');
+    }
+    _cancelMotion();
+    _yaw = yaw;
+    _pitch = pitch.clamp(minPitch, maxPitch);
+    _distance = distance.clamp(minDistance, maxDistance);
+    _targetX = _targetY = _targetZ = 0;
+    _motionState = SceneMotionState.paused;
+    resetClock();
+    notifyListeners();
+  }
+
   void resetClock() => _previousElapsed = null;
 
   void pauseMotion() {

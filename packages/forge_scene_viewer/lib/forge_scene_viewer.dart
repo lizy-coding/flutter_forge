@@ -6,3 +6,4 @@ export 'src/scene_render_controller.dart';
 export 'src/scene_render_metrics.dart';
 export 'src/scene_render_surface.dart';
 export 'src/scene_diagnostics_panel.dart';
+export 'src/line_path_scene.dart';
