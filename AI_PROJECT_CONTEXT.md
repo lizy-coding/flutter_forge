@@ -144,8 +144,8 @@
       "name": "gcode_core",
       "source": "git",
       "url": "https://github.com/lizy-coding/gcode_core.git",
-      "ref": "v0.3.0",
-      "resolved_ref": "4fa361fc0fd3e243e633f90e9e86e4b0aa9c4a58",
+      "ref": "v0.4.0",
+      "resolved_ref": "eadbd6b2970973094bbb0bd66ecd04aa1fcd207b",
       "entrypoint": "lib/gcode_core.dart",
       "flutter_min": "3.47.2",
       "entry_platforms": [

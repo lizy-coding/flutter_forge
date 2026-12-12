@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gcode_core/gcode_core.dart';
-import 'package:flutter_forge_app/modules/ui/gcode_visualizer/domain/gcode_comparison.dart';
 import 'package:flutter_forge_app/modules/ui/gcode_visualizer/pages/gcode_topic_page.dart';
 import 'package:flutter_forge_app/modules/ui/gcode_visualizer/pages/gcode_comparison_page.dart';
 import 'package:flutter_forge_app/modules/ui/gcode_visualizer/pages/gcode_raster_page.dart';

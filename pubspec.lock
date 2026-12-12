@@ -464,11 +464,11 @@ packages:
     dependency: transitive
     description:
       path: "."
-      ref: "v0.3.0"
-      resolved-ref: "4fa361fc0fd3e243e633f90e9e86e4b0aa9c4a58"
+      ref: "v0.4.0"
+      resolved-ref: eadbd6b2970973094bbb0bd66ecd04aa1fcd207b
       url: "https://github.com/lizy-coding/gcode_core.git"
     source: git
-    version: "0.3.0"
+    version: "0.4.0"
   genai_primitives:
     dependency: transitive
     description:

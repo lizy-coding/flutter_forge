@@ -23,7 +23,7 @@
 ## 数据与渲染边界
 
 - 旧二维链路继续调用 gcode_core v0.3.0 的正式Git依赖。
-- XYZ实验语义在 domain/spatial_program.dart，输入单位归一化为毫米，F仅记录元数据，不提供设备加工估时。
+- XYZ实验语义由 gcode_core/gcode_spatial.dart 提供，domain/spatial_program.dart 保留教学样例，输入单位归一化为毫米，F仅记录元数据，不提供设备加工估时。
 - 曝光入口通过 gcode_core 的 ExposureBitmap/GcodeCanvas.bitmap 展示合成96×64样本；它不是厂商位图G-code解析器，也不是材料去除仿真。
 - widgets/spatial_scene_view.dart 由独立三维页和对比页共用，处理视口初始化、模型替换、进度监听与销毁。
 - packages/forge_scene_viewer只处理通用几何、相机和GPU场景，不解释G-code。厂商计时语义不隐式决定通用实验行为。
