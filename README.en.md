@@ -4,7 +4,7 @@
 
 > Cross-platform Flutter engineering: architecture, graphics, and performance governance.
 
-**24 learning modules across six categories** bring Flutter fundamentals, concurrency, state management, graphics, and native capabilities together under a shared application shell, module contracts, and quality gates.
+**Learning modules across six categories** bring Flutter fundamentals, concurrency, state management, graphics, and native capabilities together under a shared application shell, module contracts, and quality gates.
 
 [Try it online](https://lizy-coding.github.io/flutter_forge/) · [Demo video](https://github.com/user-attachments/assets/6af279c0-7d82-42bc-81b1-624071b0e2ea) · [Architecture decisions](docs/adr/README.md) · [Development guide](docs/DEVELOPMENT.md)
 
@@ -82,7 +82,7 @@ flowchart LR
 
 The diagram shows the page navigation flow. Categories organize modules, while modules use independent root paths such as `/tree-state` and `/flutter-scene-3d`. Lessons sit below module paths, for example `/microtask/event-queue`. The main window shares a navigation shell through GoRouter's `ShellRoute`; restricted modules retain their root entry and explanation page, without registering internal subroutes.
 
-Navigation adapts to available width: **Drawer below 600dp, NavigationRail at 600–1023dp, and a collapsible sidebar from 1024dp**. Categories open within the application by default. Wide desktop windows with multi-window capability can explicitly open and reuse category focus windows. See the [navigation decision](docs/adr/0012-adaptive-navigation-shell.md).
+Navigation adapts to available width: **Drawer below 600dp, NavigationRail at 600–1023dp, and a collapsible sidebar from 1024dp**. Categories open within the application by default. Wide desktop windows with multi-window capability can explicitly open and reuse category focus windows. See the [navigation decision](docs/adr/0012-adaptive-navigation-shell.md) and [desktop workbench](docs/adr/0016-shared-desktop-workbench.md). [ADR 0023](docs/adr/0023-module-focus-windows.md) defines migration toward module focus windows; implementation and host acceptance are tracked separately.
 
 The repository contains Android, macOS, Windows, and Web hosts. iOS is part of the platform model, with no host or build evidence yet. Entry availability, successful builds, and real-device acceptance are recorded separately; see the [platform contract](docs/adr/0011-platform-snapshot-and-guarded-routes.md) and [acceptance reports](docs/reports/).
 
@@ -90,32 +90,31 @@ The repository contains Android, macOS, Windows, and Web hosts. iOS is part of t
 
 | Area | Representative content |
 |---|---|
-| [Fundamentals · 3](apps/flutter_forge/lib/modules/basic/) | The three trees and lifecycle, event loop, debounce and throttle |
-| [Concurrency · 3](apps/flutter_forge/lib/modules/async/) | Streams, Isolate comparisons, task and progress management |
-| [Architecture and state · 3](apps/flutter_forge/lib/modules/state/) | State management approaches, IoC lifecycles, local persistence |
-| [Graphics and interaction · 5](apps/flutter_forge/lib/modules/ui/) | Snapping canvas, download animation, fonts, 3D viewer, G-code toolpaths |
-| [Popups and tables · 4](apps/flutter_forge/lib/modules/popup_table/) | Popup composition, two-dimensional tables, Overlay following comparisons |
-| [Networking and platform · 6](apps/flutter_forge/lib/modules/platform/) | Request interceptors, files, video, WebView, BLE, USB |
+| [Fundamentals](apps/flutter_forge/lib/modules/basic/) | The three trees and lifecycle, event loop, debounce and throttle |
+| [Concurrency](apps/flutter_forge/lib/modules/async/) | Streams, Isolate comparisons, task and progress management |
+| [Architecture and state](apps/flutter_forge/lib/modules/state/) | State management approaches, IoC lifecycles, local persistence |
+| [Graphics and interaction](apps/flutter_forge/lib/modules/ui/) | Snapping canvas, download animation, fonts, 3D viewer, G-code toolpaths |
+| [Popups and tables](apps/flutter_forge/lib/modules/popup_table/) | Popup composition, two-dimensional tables, Overlay following comparisons |
+| [Networking and platform](apps/flutter_forge/lib/modules/platform/) | Request interceptors, files, video, WebView, BLE, USB |
 
-Suggested starting path: **Three trees → Event loop → Streams → State management**. [Module declarations](apps/flutter_forge/lib/module_registry/module_manifest.dart) define platform restrictions: Isolate modules are unavailable on Web, G-code is macOS-only, and USB functionality remains disabled. The Android 3D entry is automatic view-only playback; Windows and Android builds and GPU first-frame acceptance still require separate evidence.
+Suggested starting path: **Three trees → Event loop → Streams → State management**. Use the generated [module index](apps/flutter_forge/lib/AI_MODULE_INDEX.md) for the current inventory and [support matrix](docs/module_availability/matrix.md) for entry availability and feature limitations. These describe the checked-out source; deployment and host acceptance have their own evidence.
 
 ## Getting started
 
-Flutter `>=3.47.2` · Dart `^3.11.5`
+Development baseline: Flutter `3.50.0` (see [.fvmrc](.fvmrc)), bundled Dart `3.14.0`, and Node.js `24` (see [.nvmrc](.nvmrc)). SDK constraints in package manifests describe compatibility, not the verified toolchain baseline.
 
 Lockfiles and CI use the official `pub.dev` source. These commands override local mirror settings to preserve the checked-in lockfiles.
 
 ```bash
 # Resolve workspace dependencies from the repository root
 PUB_HOSTED_URL=https://pub.dev flutter pub get --enforce-lockfile
-cd apps/flutter_forge
-flutter run -d <device>
+(cd apps/flutter_forge && flutter run -d <device>)
 ```
 
 Run from the repository root:
 
 ```bash
-PUB_HOSTED_URL=https://pub.dev bash tool/quality_gate.sh  # Contracts, formatting, analysis, all tests, layout, FlutterGuard
+PUB_HOSTED_URL=https://pub.dev bash tool/quality_gate.sh  # Contracts, formatting, analysis, workspace and tool tests, module test presence
 bash tool/build_web_release.sh  # Web Release and resource checks
 ```
 
@@ -134,7 +133,7 @@ CI builds staging artifacts. GitHub Releases use Agent Hub `release_hosting` thr
 
 Changes go to `dev` first; `master` accepts changes only through PRs from `dev`. New modules must update the registration source, learning templates, contracts, and tests, and pass the full quality gate.
 
-[Development guide](docs/DEVELOPMENT.md) · [Testing](docs/TESTING.md) · [Architecture decisions](docs/adr/README.md) · [Acceptance rules](docs/QUALITY_ACCEPTANCE.md) · [Agent rules](AGENTS.md)
+[Documentation hub](docs/README.md) · [Development guide](docs/DEVELOPMENT.md) · [Package responsibilities](packages/README.md) · [Tool commands](tool/README.md) · [Testing](docs/TESTING.md) · [Architecture decisions](docs/adr/README.md) · [Acceptance rules](docs/QUALITY_ACCEPTANCE.md) · [Agent rules](AGENTS.md)
 
 ---
 

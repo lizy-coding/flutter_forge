@@ -213,18 +213,37 @@
     {
       "id": "windows-caption",
       "kind": "windows-ui",
-      "platforms": ["windows"],
-      "targets": ["tool/windows_ui_acceptance.py"],
-      "native_cases": ["caption_controls"],
+      "platforms": [
+        "windows"
+      ],
+      "targets": [
+        "tool/windows_ui_acceptance.py"
+      ],
+      "native_cases": [
+        "caption_controls"
+      ],
       "timeout": 240
     },
     {
       "id": "windows-start-menu-observation",
       "kind": "manual",
-      "platforms": ["windows"],
-      "targets": ["tool/windows_ui_acceptance.py"],
-      "requirements": ["interactive-start-menu-observer"],
+      "platforms": [
+        "windows"
+      ],
+      "targets": [
+        "tool/windows_ui_acceptance.py"
+      ],
+      "requirements": [
+        "interactive-start-menu-observer"
+      ],
       "timeout": 1200
+    },
+    {
+      "id": "window-trace-tools-tests",
+      "kind": "python",
+      "platforms": ["local"],
+      "targets": ["tool/prepare_window_trace_test.py"],
+      "timeout": 60
     },
     {
       "id": "windows-log-tests",
@@ -345,16 +364,28 @@
     {
       "id": "windows-self-test",
       "kind": "manual",
-      "platforms": ["windows"],
-      "targets": ["tool/windows_self_test.py", "apps/flutter_forge/windows/store/START_HERE.md"],
-      "requirements": ["verified-installed-candidate", "interactive-desktop"],
+      "platforms": [
+        "windows"
+      ],
+      "targets": [
+        "tool/windows_self_test.py",
+        "apps/flutter_forge/windows/store/START_HERE.md"
+      ],
+      "requirements": [
+        "verified-installed-candidate",
+        "interactive-desktop"
+      ],
       "timeout": 660
     },
     {
       "id": "windows-self-test-tests",
       "kind": "python",
-      "platforms": ["local"],
-      "targets": ["tool/windows_self_test_test.py"],
+      "platforms": [
+        "local"
+      ],
+      "targets": [
+        "tool/windows_self_test_test.py"
+      ],
       "timeout": 60
     },
     {
@@ -367,6 +398,50 @@
         "integration_test/gcode_refresh_test.dart"
       ],
       "timeout": 300
+    },
+    {
+      "id": "gcode-spatial",
+      "kind": "integration",
+      "platforms": [
+        "macos"
+      ],
+      "targets": [
+        "integration_test/gcode_spatial_test.dart"
+      ],
+      "timeout": 300
+    },
+    {
+      "id": "gcode-topic",
+      "kind": "integration",
+      "platforms": [
+        "macos"
+      ],
+      "targets": [
+        "integration_test/gcode_topic_test.dart"
+      ],
+      "timeout": 300
+    },
+    {
+      "id": "gcode-p2-regression",
+      "kind": "integration",
+      "platforms": [
+        "macos"
+      ],
+      "targets": [
+        "integration_test/gcode_p2_regression_test.dart"
+      ],
+      "timeout": 300
+    },
+    {
+      "id": "bootstrap-tests",
+      "kind": "python",
+      "platforms": [
+        "local"
+      ],
+      "targets": [
+        "tool/bootstrap_test.py"
+      ],
+      "timeout": 60
     }
   ]
 }
