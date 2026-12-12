@@ -33,10 +33,9 @@ fi
 # 4. 最小 smoke check
 echo ""
 echo "--- 4/4 Smoke check ---"
-if dart analyze lib/ 2>&1 | grep -q "No issues found"; then
+if dart analyze apps/flutter_forge/lib/ 2>&1 | grep -q "No issues found"; then
   echo "  ✓ dart analyze: 通过"
 else
-  local issues
   issues=$(flutter analyze 2>&1 | grep -c "error •" || true)
   if [ "$issues" -gt 0 ]; then
     echo "  ✗ flutter analyze: 发现 $issues 个 error"
@@ -50,5 +49,5 @@ echo ""
 echo "=== 自举完成 ==="
 echo ""
 echo "后续步骤:"
-echo "  bash tool/quality_gate.sh    # 运行全量质量门禁"
-echo "  flutter run                  # 启动应用"
+echo "  bash tool/quality_gate.sh     # 在仓库根目录运行全量质量门禁"
+echo "  (cd apps/flutter_forge && flutter run)  # 启动应用"

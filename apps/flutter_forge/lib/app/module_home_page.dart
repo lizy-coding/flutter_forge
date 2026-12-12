@@ -1,7 +1,7 @@
 import '../l10n/strings.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,8 +11,31 @@ import '../module_registry/module_entry.dart';
 import '../module_registry/module_catalog_utils.dart';
 import '../shared/multi_window/multi_window_manager.dart';
 import 'forge_pressable_card.dart';
+import 'desktop_window_host.dart';
 import 'theme/forge_theme_tokens.dart';
+import 'navigation_policy.dart';
+
 import 'navigation_session.dart';
+
+Future<void> openModuleFocusWindow(
+  BuildContext context,
+  ModuleEntry module, {
+  String? initialLocation,
+}) async {
+  try {
+    await MultiWindowManager.instance.createModuleWindow(
+      module.path,
+      initialLocation: initialLocation,
+    );
+  } catch (error) {
+    debugPrint('[multi-window] module open failed: $error');
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('打开模块专注窗口失败，请重试。')));
+    }
+  }
+}
 
 class CategoryHomePage extends StatelessWidget {
   const CategoryHomePage({
@@ -67,9 +90,12 @@ class CategoryHomePage extends StatelessWidget {
               moduleCount: categoryModules.length,
               openCategoryWindow: openCategoryWindow,
               showWindowAction:
+                  openCategoryWindow != null &&
                   !focusedWindow &&
                   platform.hostFamily == AppHostFamily.desktop &&
-                  MultiWindowManager.isSupported,
+                  MultiWindowManager.isSupported &&
+                  MediaQuery.sizeOf(context).width >=
+                      NavigationPolicy.compactWidthBreakpoint,
             ),
           ),
         ),
@@ -272,6 +298,13 @@ class ModuleCard extends StatelessWidget {
     final available = isModuleAvailable(module, platform);
     final concepts = module.conceptsFor(context).take(3);
     final desktop = platform.hostFamily == AppHostFamily.desktop;
+    final canOpenWindow =
+        desktop &&
+        available &&
+        MultiWindowManager.isSupported &&
+        DesktopWindowScope.maybeOf(context)?.ready == true &&
+        MediaQuery.sizeOf(context).width >=
+            NavigationPolicy.compactWidthBreakpoint;
     return ForgePressableCard(
       key: ValueKey('module:${module.path}'),
       radius: desktop ? 8 : 12,
@@ -301,71 +334,94 @@ class ModuleCard extends StatelessWidget {
                 ],
               ),
               isThreeLine: true,
-              trailing: Text(
-                '${module.difficulty.labelFor(context)} · ${appStrings(context).minutes(module.estimatedMinutes)}',
-              ),
-            )
-          : Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          module.titleFor(context),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      Chip(
-                        visualDensity: VisualDensity.compact,
-                        label: Text(module.difficulty.labelFor(context)),
-                      ),
-                      if (platform.isWeb)
-                        IconButton(
-                          key: ValueKey('open-tab:${module.path}'),
-                          tooltip: appStrings(context).newTab,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => launchUrl(
-                            Uri.base.replace(fragment: module.path),
-                            webOnlyWindowName: '_blank',
-                          ),
-                          icon: const Icon(Icons.open_in_new_rounded, size: 19),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
                   Text(
-                    available
-                        ? module.subtitleFor(context)
-                        : appStrings(context).unsupported,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    '${module.difficulty.labelFor(context)} · ${appStrings(context).minutes(module.estimatedMinutes)}',
                   ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final concept in concepts)
-                        Chip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(concept),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(appStrings(context).chineseExperiment),
-                  Text(
-                    appStrings(context).estimatedTime(
-                      module.estimatedMinutes,
-                      module.status.labelFor(context),
+                  if (canOpenWindow)
+                    IconButton(
+                      tooltip: '在专注窗口打开',
+                      onPressed: () =>
+                          unawaited(openModuleFocusWindow(context, module)),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 19),
                     ),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
                 ],
               ),
+            )
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 360;
+                return Padding(
+                  padding: EdgeInsets.all(compact ? 12 : 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              module.titleFor(context),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          if (!compact)
+                            Chip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(module.difficulty.labelFor(context)),
+                            ),
+                          if (platform.isWeb)
+                            IconButton(
+                              key: ValueKey('open-tab:${module.path}'),
+                              tooltip: appStrings(context).newTab,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => launchUrl(
+                                Uri.base.replace(fragment: module.path),
+                                webOnlyWindowName: '_blank',
+                              ),
+                              icon: const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 19,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        available
+                            ? module.subtitleFor(context)
+                            : appStrings(context).unsupported,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (!compact && concepts.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            for (final concept in concepts)
+                              Chip(
+                                visualDensity: VisualDensity.compact,
+                                label: Text(concept),
+                              ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      if (!compact) Text(appStrings(context).chineseExperiment),
+                      Text(
+                        appStrings(context).estimatedTime(
+                          module.estimatedMinutes,
+                          module.status.labelFor(context),
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
     );
   }

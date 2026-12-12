@@ -1,5 +1,8 @@
 # G-code Visualizer Evolution Plan
 
+> 历史方案：本文保留早期二维实验的基线与演进记录，不作为当前能力或验收声明。现行专题入口、职责与验证命令见 [专题维护指南](../apps/flutter_forge/lib/modules/ui/gcode_visualizer/README.md)，规则见同目录 AGENTS.md；事实以生成契约和代码为准。
+
+
 ## CURRENT_BASELINE
 
 ```text

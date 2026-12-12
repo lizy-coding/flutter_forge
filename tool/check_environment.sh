@@ -5,6 +5,9 @@ set -euo pipefail
 # 输出: 版本信息、缺失组件、修复建议
 # 退出码: 0 = OK, 非0 = 有缺失
 
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -18,7 +21,6 @@ check_cmd() {
   local name="$1"
   local cmd="$2"
   local version_flag="${3:---version}"
-  local min_version="${4:-}"
 
   if command -v "$cmd" &>/dev/null; then
     local version
@@ -58,7 +60,7 @@ else
   WARN=$((WARN + 1))
 fi
 
-if [ -d "$ANDROID_HOME" ] || [ -d "$ANDROID_SDK_ROOT" ]; then
+if [ -d "${ANDROID_HOME:-}" ] || [ -d "${ANDROID_SDK_ROOT:-}" ]; then
   echo -e "  ${GREEN}✓${NC} Android SDK: found"
   PASS=$((PASS + 1))
 else

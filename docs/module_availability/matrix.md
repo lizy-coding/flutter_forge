@@ -17,12 +17,13 @@
 | 事件循环与微任务（`/microtask`） | android、iOS | macOS、windows | web | — | — |
 | 防抖与节流（`/debounce-throttle`） | android、iOS | macOS、windows | web | — | — |
 | Stream 订阅机制（`/stream-subscription`） | android、iOS | macOS、windows | web | — | — |
+| Stream 进阶：异步状态与迟到事件（`/stream-event-replay`） | android、iOS | macOS、windows | web | — | — |
 | Isolate 并发对比（`/isolate-basic`） | android、iOS | macOS、windows | 不支持 | — | isolates: safari_isolate_progress_unreliable |
 | 多任务 Isolate 管理器（`/isolate-stream`） | android、iOS | macOS、windows | 不支持 | — | isolates: safari_isolate_progress_unreliable |
 | 状态管理演进（`/status-management`） | android、iOS | macOS、windows | web | — | — |
 | Flutter IoC 容器（`/flutter-ioc`） | android、iOS | macOS、windows | web | — | — |
 | 本地持久化（`/local-persistence`） | android、iOS | macOS、windows | web | — | — |
-| G-code 解析与轨迹动画（`/gcode-visualizer`） | 不支持 | macOS | 不支持 | — | gcode_render: macos_gcode_adapter_only；file_selection: file_bridge_adapters_web_filename_only |
+| G-code 轨迹实验专题（`/gcode-visualizer`） | 不支持 | macOS | 不支持 | scene_controls: 移动端（不支持），桌面端（macOS），Web（不支持） | gcode_render: macos_gcode_adapter_only；scene_render: scene_gpu_adapters；file_selection: file_bridge_adapters_web_filename_only |
 | 智能吸附线画板（`/adsorption-line`） | android、iOS | macOS、windows | web | — | — |
 | 下载飞入动效（`/download-animation`） | android、iOS | macOS、windows | web | — | — |
 | 字体选择器（`/font-picker`） | android、iOS | macOS、windows | web | font_file_import: 移动端（android），桌面端（macOS、windows），Web（不支持）；font_preview: 移动端（android、iOS），桌面端（macOS、windows），Web（不支持） | font_file_import: font_import_requires_native_bytes_and_file_bridge；font_preview: web_font_page_has_no_native_preview_controls |

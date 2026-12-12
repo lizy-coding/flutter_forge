@@ -1,3 +1,6 @@
+// gen-l10n emits Flutter SDK delegates used by legacy dependencies.
+// ignore_for_file: deprecated_member_use
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -440,6 +443,18 @@ abstract class AppLocalizations {
   /// **'学习单订阅流与广播流的区别及使用场景'**
   String get moduleStreamSubscriptionSubtitle;
 
+  /// No description provided for @moduleStreamEventReplayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Stream 进阶：异步状态与迟到事件'**
+  String get moduleStreamEventReplayTitle;
+
+  /// No description provided for @moduleStreamEventReplaySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'单步回放搜索乱序与重连场景，观察请求修订号和连接代次如何保护当前界面。'**
+  String get moduleStreamEventReplaySubtitle;
+
   /// No description provided for @moduleIsolateBasicTitle.
   ///
   /// In zh, this message translates to:
@@ -503,13 +518,13 @@ abstract class AppLocalizations {
   /// No description provided for @moduleGcodeVisualizerTitle.
   ///
   /// In zh, this message translates to:
-  /// **'G-code 解析与轨迹动画'**
+  /// **'G-code 轨迹实验专题'**
   String get moduleGcodeVisualizerTitle;
 
   /// No description provided for @moduleGcodeVisualizerSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'解析 G-code 指令，绘制刀路轨迹并用动画展示执行过程'**
+  /// **'二维刀路、曝光光栅与三维空间，用同源样例横向对比'**
   String get moduleGcodeVisualizerSubtitle;
 
   /// No description provided for @moduleAdsorptionLineTitle.
@@ -1669,6 +1684,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'加载进度'**
   String get concept76;
+
+  /// No description provided for @concept77.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求修订号'**
+  String get concept77;
+
+  /// No description provided for @concept78.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接代次'**
+  String get concept78;
+
+  /// No description provided for @concept79.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件回放'**
+  String get concept79;
 
   /// No description provided for @startupLoading.
   ///

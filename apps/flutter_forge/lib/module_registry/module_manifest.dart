@@ -15,6 +15,7 @@ import '../modules/basic/microtask/module_routes.dart';
 import '../modules/basic/debounce_throttle/module_entry.dart';
 import '../modules/async/stream_subscription/module_entry.dart';
 import '../modules/async/stream_subscription/module_routes.dart';
+import '../modules/async/stream_event_replay/module_entry.dart';
 import '../modules/async/isolate_basic/module_entry.dart';
 import '../modules/async/isolate_basic/module_routes.dart';
 import '../modules/async/isolate_task_manager/module_entry.dart';
@@ -165,6 +166,18 @@ final List<ModuleEntry> moduleManifest = [
     routes: StreamSubscriptionRoutes.routes,
   ),
   ModuleEntry(
+    title: 'Stream 进阶：异步状态与迟到事件',
+    path: '/stream-event-replay',
+    subtitle: '单步回放搜索乱序与重连场景，观察请求修订号和连接代次如何保护当前界面。',
+    category: ModuleCategory.async,
+    difficulty: Difficulty.advanced,
+    concepts: ['Stream', '请求修订号', '连接代次', '事件回放'],
+    estimatedMinutes: 15,
+    status: ModuleStatus.ready,
+    platformSupport: modulePlatformPolicies['stream_event_replay']!,
+    builder: (context) => const StreamEventReplayEntry(),
+  ),
+  ModuleEntry(
     title: 'Isolate 并发对比',
     path: '/isolate-basic',
     subtitle: '对比主线程与 Isolate 执行耗时计算对 UI 流畅度的影响',
@@ -231,12 +244,12 @@ final List<ModuleEntry> moduleManifest = [
 
   // UI 与动效
   ModuleEntry(
-    title: 'G-code 解析与轨迹动画',
+    title: 'G-code 轨迹实验专题',
     path: '/gcode-visualizer',
-    subtitle: '解析 G-code 指令，绘制刀路轨迹并用动画展示执行过程',
+    subtitle: '二维刀路、曝光光栅与三维空间，用同源样例横向对比',
     category: ModuleCategory.ui,
     difficulty: Difficulty.advanced,
-    concepts: ['G-code', 'Parser', 'CustomPaint', 'PathMetric', '动画控制'],
+    concepts: ['G-code', 'Parser', 'Flutter GPU', '3D', '动画控制'],
     estimatedMinutes: 45,
     status: ModuleStatus.ready,
     platformSupport: modulePlatformPolicies['gcode_visualizer']!,

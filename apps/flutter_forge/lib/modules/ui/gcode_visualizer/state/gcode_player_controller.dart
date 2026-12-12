@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'package:file_picker_bridge/file_picker_bridge.dart';
 import 'package:gcode_core/gcode_core.dart';
@@ -29,7 +32,9 @@ class GcodePlayerController extends ChangeNotifier {
   GcodePlayerController({
     required TickerProvider vsync,
     FilePickerService? filePicker,
-  }) : _filePicker = filePicker ?? createFilePickerService() {
+    Stream<GcodeLoadSnapshot> Function(GcodeLineReader)? loadSnapshots,
+  }) : _filePicker = filePicker ?? createFilePickerService(),
+       _loadSnapshots = loadSnapshots ?? _defaultLoadSnapshots {
     _animationController =
         AnimationController(vsync: vsync, duration: const Duration(seconds: 5))
           ..addListener(_onAnimationTick)
@@ -38,7 +43,30 @@ class GcodePlayerController extends ChangeNotifier {
 
   late final AnimationController _animationController;
   final FilePickerService _filePicker;
-  final _readlinePipeline = GcodeReadlinePipeline();
+  final Stream<GcodeLoadSnapshot> Function(GcodeLineReader) _loadSnapshots;
+  StreamSubscription<GcodeLoadSnapshot>? _loadSubscription;
+  Completer<void>? _loadCompletion;
+  bool _disposed = false;
+  bool _picking = false;
+
+  static Stream<GcodeLoadSnapshot> _defaultLoadSnapshots(
+    GcodeLineReader reader,
+  ) {
+    final pipeline = GcodeReadlinePipeline(
+      options: const GcodeReadlineOptions(
+        snapshotBatchSize: 2000,
+        previewLimit: 2000,
+        minimumSnapshotInterval: Duration(milliseconds: 100),
+      ),
+    );
+    if (reader is FileGcodeLineReader) {
+      return pipeline.loadFileInBackground(reader.path);
+    }
+    if (reader is StringGcodeLineReader) {
+      return pipeline.loadStringInBackground(reader.source);
+    }
+    return pipeline.load(reader);
+  }
 
   String _source = _kDefaultSample.trim();
   GcodeParseResult? _parseResult;
@@ -52,6 +80,18 @@ class GcodePlayerController extends ChangeNotifier {
   int _parseGeneration = 0;
   String _loadMessage = '';
   final List<String> _logs = [];
+  final ValueNotifier<double> playback = ValueNotifier(0);
+  final ValueNotifier<int> commandSelection = ValueNotifier(-1);
+  int? _seekFrame;
+  double? _pendingSeek;
+  bool _applyingSeek = false;
+  int _commandCount = 0;
+  int _errorCount = 0;
+  int _segmentCount = 0;
+  GcodeBounds? bounds;
+  bool _previewInstalled = false;
+  Map<int, int> _commandIndices = {};
+  List<GcodeCommand>? _indexedCommands;
 
   String get source => _source;
   GcodeParseResult? get parseResult => _parseResult;
@@ -65,8 +105,9 @@ class GcodePlayerController extends ChangeNotifier {
   String get loadMessage => _loadMessage;
   List<String> get logs => List.unmodifiable(_logs);
 
-  int get totalCommands => _parseResult?.commands.length ?? 0;
-  int get errorCount => _parseResult?.errors.length ?? 0;
+  int get totalCommands => _commandCount;
+  int get errorCount => _errorCount;
+  int get totalSegments => _segmentCount;
 
   ToolpathSegment? get currentSegment {
     if (_segments.isEmpty) return null;
@@ -84,6 +125,7 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void updateSource(String value) {
+    if (_disposed) return;
     _source = value;
     notifyListeners();
   }
@@ -93,8 +135,11 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   Future<void> loadFilePath(String path) {
+    if (_disposed) return Future.value();
     final normalizedPath = FileGcodeLineReader.normalizePath(path);
     if (normalizedPath.isEmpty) {
+      ++_parseGeneration;
+      _cancelLoad();
       _loadStage = GcodeLoadStage.failed;
       _loadMessage = '文件路径为空';
       _addLog(_loadMessage);
@@ -107,6 +152,9 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   Future<String?> pickFilePathAndLoad() async {
+    if (_disposed || _picking) return null;
+    _picking = true;
+    final generation = _parseGeneration;
     _loadMessage = '打开文件选择器';
     _addLog(_loadMessage);
     notifyListeners();
@@ -117,6 +165,7 @@ class GcodePlayerController extends ChangeNotifier {
         title: '选择 G-code 文件',
         message: '选择用于解析和绘制刀路的 G-code 文件',
       );
+      if (_disposed || generation != _parseGeneration) return null;
       final path = pickedFile?.path;
       if (path == null || path.trim().isEmpty) {
         _loadMessage = '已取消选择文件';
@@ -125,26 +174,51 @@ class GcodePlayerController extends ChangeNotifier {
         return null;
       }
 
-      await loadFilePath(path);
+      final load = loadFilePath(path);
+      final loadGeneration = _parseGeneration;
+      await load;
+      if (_disposed || loadGeneration != _parseGeneration) return null;
       return FileGcodeLineReader.normalizePath(path);
     } on PlatformException catch (error) {
+      if (_disposed || generation != _parseGeneration) return null;
       _loadStage = GcodeLoadStage.failed;
       _loadMessage = '文件选择失败: ${error.message ?? error.code}';
       _addLog(_loadMessage);
       notifyListeners();
       return null;
     } on MissingPluginException {
+      if (_disposed || generation != _parseGeneration) return null;
       _loadStage = GcodeLoadStage.failed;
       _loadMessage = '当前平台未实现文件选择器';
       _addLog(_loadMessage);
       notifyListeners();
       return null;
+    } catch (error) {
+      if (_disposed || generation != _parseGeneration) return null;
+      _loadStage = GcodeLoadStage.failed;
+      _loadMessage = '文件选择失败: $error';
+      _addLog(_loadMessage);
+      notifyListeners();
+      return null;
+    } finally {
+      _picking = false;
     }
   }
 
-  Future<void> _loadFromReader(GcodeLineReader reader) async {
+  Future<void> _loadFromReader(GcodeLineReader reader) {
+    if (_disposed) return Future.value();
     final generation = ++_parseGeneration;
-    _currentCommandIndex = -1;
+    _cancelLoad();
+    _cancelPendingSeek();
+    _commandCount = _errorCount = _segmentCount = 0;
+    _previewInstalled = false;
+    _segments = [];
+    _parseResult = null;
+    _indexedCommands = null;
+    _commandIndices.clear();
+    bounds = null;
+    final completion = _loadCompletion = Completer<void>();
+    _setCurrentCommandIndex(-1);
     _progress = 0;
     _isPlaying = false;
     _animationController.stop();
@@ -154,29 +228,101 @@ class GcodePlayerController extends ChangeNotifier {
     _loadMessage = '开始逐行读取';
     notifyListeners();
 
-    await for (final snapshot in _readlinePipeline.load(reader)) {
-      if (generation != _parseGeneration) return;
-
-      _loadStage = snapshot.stage;
-      _linesRead = snapshot.linesRead;
-      _parseResult = snapshot.toParseResult();
-      _segments = snapshot.segments;
-      _loadMessage = snapshot.message;
-
-      if (snapshot.stage == GcodeLoadStage.ready) {
-        _addLog(
-          '逐行解析完成: ${snapshot.commands.length} 条指令, '
-          '${snapshot.errors.length} 个错误, ${snapshot.linesRead} 行',
-        );
-      } else if (snapshot.stage == GcodeLoadStage.failed) {
-        _addLog(snapshot.message);
-      }
-
+    bool isCurrent() => !_disposed && generation == _parseGeneration;
+    void fail(Object error) {
+      if (!isCurrent()) return;
+      _loadStage = GcodeLoadStage.failed;
+      _loadMessage = '读取失败: $error';
+      _addLog(_loadMessage);
       notifyListeners();
     }
+
+    void finish() {
+      if (identical(_loadCompletion, completion)) {
+        _loadCompletion = null;
+        _loadSubscription = null;
+      }
+      if (!completion.isCompleted) completion.complete();
+    }
+
+    // A listener may synchronously start another load.
+    if (!isCurrent()) return completion.future;
+    try {
+      final subscription = _loadSnapshots(reader).listen(
+        (snapshot) {
+          if (!isCurrent()) return;
+          _loadStage = snapshot.stage;
+          _linesRead = snapshot.linesRead;
+          _commandCount = snapshot.commandCount;
+          _errorCount = snapshot.errorCount;
+          _segmentCount = snapshot.segmentCount;
+          if (snapshot.stage != GcodeLoadStage.parsing || !_previewInstalled) {
+            _previewInstalled = snapshot.previewLineLimit != null;
+            _parseResult = snapshot.toParseResult();
+            _segments = snapshot.segments;
+            bounds = snapshot.bounds;
+            if (!identical(_indexedCommands, snapshot.commands)) {
+              _indexedCommands = snapshot.commands;
+              _commandIndices = {
+                for (var i = 0; i < snapshot.commands.length; i++)
+                  snapshot.commands[i].lineNumber: i,
+              };
+            }
+          }
+          _loadMessage = snapshot.previewLineLimit != null
+              ? '${snapshot.message}（仅显示前 ${snapshot.previewLineLimit} 行预览，完成后显示全部）'
+              : snapshot.message;
+          if (snapshot.stage == GcodeLoadStage.ready) {
+            _addLog(
+              '逐行解析完成: ${snapshot.commands.length} 条指令, '
+              '${snapshot.errors.length} 个错误, ${snapshot.linesRead} 行',
+            );
+          } else if (snapshot.stage == GcodeLoadStage.failed) {
+            _addLog(snapshot.message);
+          }
+          notifyListeners();
+        },
+        onError: (Object error) {
+          fail(error);
+          if (isCurrent()) _cancelLoad();
+          finish();
+        },
+        onDone: finish,
+      );
+      if (isCurrent() && !completion.isCompleted) {
+        _loadSubscription = subscription;
+      } else {
+        _releaseSubscription(subscription);
+      }
+    } catch (error) {
+      fail(error);
+      finish();
+    }
+    return completion.future;
+  }
+
+  void _cancelLoad() {
+    final subscription = _loadSubscription;
+    final completion = _loadCompletion;
+    _loadSubscription = null;
+    _loadCompletion = null;
+    if (completion != null && !completion.isCompleted) completion.complete();
+    if (subscription != null) _releaseSubscription(subscription);
+  }
+
+  void _releaseSubscription(
+    StreamSubscription<GcodeLoadSnapshot> subscription,
+  ) {
+    unawaited(
+      subscription.cancel().catchError((Object error) {
+        debugPrint('G-code stream cleanup failed: $error');
+      }),
+    );
   }
 
   void play() {
+    if (_disposed) return;
+    _flushPendingSeek();
     if (_segments.isEmpty) return;
     if (_progress >= 1.0) {
       _progress = 0;
@@ -192,6 +338,8 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void pause() {
+    if (_disposed) return;
+    _flushPendingSeek();
     _isPlaying = false;
     _animationController.stop();
     _addLog('暂停播放 (进度: ${(_progress * 100).toStringAsFixed(1)}%)');
@@ -199,9 +347,11 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void reset() {
+    if (_disposed) return;
+    _cancelPendingSeek();
     _isPlaying = false;
     _progress = 0;
-    _currentCommandIndex = -1;
+    _setCurrentCommandIndex(-1);
     _animationController.stop();
     _animationController.value = 0;
     _loadStage = _parseResult == null
@@ -212,6 +362,7 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void setSpeed(double value) {
+    if (_disposed) return;
     _speedMultiplier = value;
     if (_isPlaying) {
       _animationController.stop();
@@ -221,25 +372,53 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void seek(double value) {
-    _progress = value.clamp(0.0, 1.0);
-    _animationController.value = _progress;
-    _updateCurrentCommandIndex();
-    notifyListeners();
+    if (_disposed || !value.isFinite) return;
+    _pendingSeek = value.clamp(0.0, 1.0);
+    _seekFrame ??= SchedulerBinding.instance.scheduleFrameCallback((_) {
+      _seekFrame = null;
+      _flushPendingSeek();
+    });
+  }
+
+  void _cancelPendingSeek() {
+    if (_seekFrame != null) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(_seekFrame!);
+    }
+    _seekFrame = null;
+    _pendingSeek = null;
+  }
+
+  void _flushPendingSeek() {
+    final next = _pendingSeek;
+    _cancelPendingSeek();
+    if (next == null || _disposed) return;
+    final resume = _isPlaying && next < 1;
+    _isPlaying = resume;
+    _applyingSeek = true;
+    try {
+      _animationController.value = next;
+      if (resume) _animationController.forward();
+    } finally {
+      _applyingSeek = false;
+    }
   }
 
   void loadSample() {
+    if (_disposed) return;
     _source = _kDefaultSample.trim();
     _addLog('加载示例 G-code');
     notifyListeners();
   }
 
   void _onAnimationTick() {
+    if (_disposed) return;
     _progress = _animationController.value;
     _updateCurrentCommandIndex();
-    notifyListeners();
+    playback.value = _progress;
   }
 
   void _onAnimationStatusChanged(AnimationStatus status) {
+    if (_disposed || _applyingSeek) return;
     if (status != AnimationStatus.completed) return;
     _isPlaying = false;
     _progress = 1.0;
@@ -250,18 +429,19 @@ class GcodePlayerController extends ChangeNotifier {
 
   void _updateCurrentCommandIndex() {
     if (_segments.isEmpty) {
-      _currentCommandIndex = -1;
+      _setCurrentCommandIndex(-1);
       return;
     }
     final totalSegments = _segments.length;
     final idx = (_progress * totalSegments).floor().clamp(0, totalSegments - 1);
     final cmd = _segments[idx].command;
-    final cmdIdx =
-        _parseResult?.commands.indexWhere(
-          (c) => c.lineNumber == cmd.lineNumber,
-        ) ??
-        -1;
-    _currentCommandIndex = cmdIdx;
+    final cmdIdx = _commandIndices[cmd.lineNumber] ?? -1;
+    _setCurrentCommandIndex(cmdIdx);
+  }
+
+  void _setCurrentCommandIndex(int value) {
+    _currentCommandIndex = value;
+    commandSelection.value = value;
   }
 
   void _addLog(String message) {
@@ -275,7 +455,19 @@ class GcodePlayerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    ++_parseGeneration;
+    _cancelLoad();
+    _cancelPendingSeek();
     _animationController.dispose();
+    playback.dispose();
+    commandSelection.dispose();
+    _previewInstalled = false;
+    _segments = [];
+    _parseResult = null;
+    _indexedCommands = null;
+    _commandIndices.clear();
+    bounds = null;
     super.dispose();
   }
 }

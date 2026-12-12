@@ -1,7 +1,7 @@
 import 'package:flutter_forge_app/l10n/strings.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
@@ -111,6 +111,8 @@ class _AdaptiveAppShellState extends State<AdaptiveAppShell> {
           sidebarExpanded: _sidebarExpanded,
         );
         final compact = layout == AppNavigationLayout.compact;
+        final canExpandSidebar =
+            constraints.maxWidth >= NavigationPolicy.sidebarWidthBreakpoint;
         return CallbackShortcuts(
           bindings: {
             if (!isTeachingLocation(widget.location, widget.modules))
@@ -149,11 +151,12 @@ class _AdaptiveAppShellState extends State<AdaptiveAppShell> {
                       title: const Text('Flutter Forge'),
                       actions: [
                         const ThemeModeButton(),
-                        IconButton(
-                          tooltip: appStrings(context).searchModules,
-                          onPressed: _showSearch,
-                          icon: const Icon(Icons.search),
-                        ),
+                        if (widget.location != '/')
+                          IconButton(
+                            tooltip: appStrings(context).searchModules,
+                            onPressed: _showSearch,
+                            icon: const Icon(Icons.search),
+                          ),
                       ],
                     )
                   : null,
@@ -193,78 +196,78 @@ class _AdaptiveAppShellState extends State<AdaptiveAppShell> {
                                 .toList(),
                     )
                   : null,
-              body: compact
-                  ? widget.child
-                  : Row(
-                      children: [
-                        if (layout == AppNavigationLayout.sidebar)
-                          _Sidebar(
-                            selectedIndex: _selectedIndex(),
-                            onDestinationSelected: _goTo,
-                            onSearch: _showSearch,
-                            onCollapse: () =>
-                                setState(() => _sidebarExpanded = false),
-                          )
-                        else
-                          _navigationSurface(
-                            context,
-                            context.forgeColors.glass
-                                ? _BubbleRail(
-                                    selectedIndex: _selectedIndex(),
-                                    onDestinationSelected: _goTo,
-                                    onSearch: _showSearch,
-                                    onExpand: () =>
-                                        setState(() => _sidebarExpanded = true),
-                                  )
-                                : NavigationRail(
-                                    key: const ValueKey('navigation-rail'),
-                                    selectedIndex: _selectedIndex(),
-                                    onDestinationSelected: _goTo,
-                                    leading: Column(
-                                      children: [
-                                        IconButton(
-                                          tooltip: appStrings(
-                                            context,
-                                          ).expandSidebar,
-                                          onPressed: () => setState(
-                                            () => _sidebarExpanded = true,
-                                          ),
-                                          icon: const Icon(Icons.menu_open),
-                                        ),
-                                        IconButton(
-                                          tooltip: appStrings(
-                                            context,
-                                          ).searchModules,
-                                          onPressed: _showSearch,
-                                          icon: const Icon(Icons.search),
-                                        ),
-                                        const ThemeModeButton(),
-                                      ],
+              body: Row(
+                children: [
+                  if (layout == AppNavigationLayout.sidebar)
+                    _Sidebar(
+                      selectedIndex: _selectedIndex(),
+                      onDestinationSelected: _goTo,
+                      onSearch: _showSearch,
+                      onCollapse: () =>
+                          setState(() => _sidebarExpanded = false),
+                    )
+                  else if (!compact)
+                    _navigationSurface(
+                      context,
+                      context.forgeColors.glass
+                          ? _BubbleRail(
+                              selectedIndex: _selectedIndex(),
+                              onDestinationSelected: _goTo,
+                              onSearch: _showSearch,
+                              onExpand: canExpandSidebar
+                                  ? () =>
+                                        setState(() => _sidebarExpanded = true)
+                                  : null,
+                            )
+                          : NavigationRail(
+                              key: const ValueKey('navigation-rail'),
+                              scrollable: true,
+                              selectedIndex: _selectedIndex(),
+                              onDestinationSelected: _goTo,
+                              leading: Column(
+                                children: [
+                                  if (canExpandSidebar)
+                                    IconButton(
+                                      tooltip: appStrings(
+                                        context,
+                                      ).expandSidebar,
+                                      onPressed: () => setState(
+                                        () => _sidebarExpanded = true,
+                                      ),
+                                      icon: const Icon(Icons.menu_open),
                                     ),
-                                    destinations: _destinations
-                                        .map(
-                                          (destination) =>
-                                              NavigationRailDestination(
-                                                icon: Icon(destination.icon),
-                                                label: Text(
-                                                  destination.labelFor(context),
-                                                ),
-                                              ),
-                                        )
-                                        .toList(),
+                                  IconButton(
+                                    tooltip: appStrings(context).searchModules,
+                                    onPressed: _showSearch,
+                                    icon: const Icon(Icons.search),
                                   ),
-                          ),
-                        const VerticalDivider(width: 1),
-                        Expanded(
-                          child: ColoredBox(
-                            color: context.forgeColors.desktop
-                                ? context.forgeColors.canvas
-                                : Colors.transparent,
-                            child: widget.child,
-                          ),
-                        ),
-                      ],
+                                  const ThemeModeButton(),
+                                ],
+                              ),
+                              destinations: _destinations
+                                  .map(
+                                    (destination) => NavigationRailDestination(
+                                      icon: Icon(destination.icon),
+                                      label: Text(
+                                        destination.labelFor(context),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
                     ),
+                  if (!compact) const VerticalDivider(width: 1),
+                  Expanded(
+                    key: const ValueKey('adaptive-route-content'),
+                    child: ColoredBox(
+                      color: context.forgeColors.desktop
+                          ? context.forgeColors.canvas
+                          : Colors.transparent,
+                      child: SafeArea(top: false, child: widget.child),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -438,13 +441,13 @@ class _BubbleRail extends StatelessWidget {
     required this.selectedIndex,
     required this.onDestinationSelected,
     required this.onSearch,
-    required this.onExpand,
+    this.onExpand,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final VoidCallback onSearch;
-  final VoidCallback onExpand;
+  final VoidCallback? onExpand;
 
   @override
   Widget build(BuildContext context) {
@@ -454,11 +457,12 @@ class _BubbleRail extends StatelessWidget {
       child: SafeArea(
         child: Column(
           children: [
-            IconButton(
-              tooltip: appStrings(context).expandSidebar,
-              onPressed: onExpand,
-              icon: const Icon(Icons.menu_open),
-            ),
+            if (onExpand != null)
+              IconButton(
+                tooltip: appStrings(context).expandSidebar,
+                onPressed: onExpand,
+                icon: const Icon(Icons.menu_open),
+              ),
             IconButton(
               tooltip: appStrings(context).searchModules,
               onPressed: onSearch,

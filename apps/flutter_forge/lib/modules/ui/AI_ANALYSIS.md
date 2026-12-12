@@ -24,6 +24,7 @@
   "depends": [
     "shared_learning",
     "gcode_core",
+    "forge_scene_viewer",
     "file_picker_bridge",
     "module_registry",
     "provider",
@@ -34,8 +35,7 @@
     "dio",
     "shared_table",
     "shared_workflows",
-    "forge_articles",
-    "forge_scene_viewer"
+    "forge_articles"
   ],
   "children": [
     "gcode_visualizer/AI_ANALYSIS.md",

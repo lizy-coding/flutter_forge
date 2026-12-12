@@ -1,6 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+// gcode_core v0.3.0 still uses the SDK Material widget types.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as sdk_material
+    show Material, MaterialType;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
 import 'package:gcode_core/gcode_core.dart';
 
@@ -102,11 +107,15 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
                     flex: 2,
                     child: SizedBox(
                       height: 320,
-                      child: GcodeCanvas(
-                        segments: _controller.segments,
-                        progress: _controller.progress,
-                        errorCount: _controller.errorCount,
-                        commandCount: _controller.totalCommands,
+                      child: ListenableBuilder(
+                        listenable: _controller.playback,
+                        builder: (context, _) => GcodeCanvas(
+                          segments: _controller.segments,
+                          bounds: _controller.bounds,
+                          progress: _controller.progress,
+                          errorCount: _controller.errorCount,
+                          commandCount: _controller.totalCommands,
+                        ),
                       ),
                     ),
                   ),
@@ -119,11 +128,15 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
                 children: [
                   SizedBox(
                     height: 280,
-                    child: GcodeCanvas(
-                      segments: _controller.segments,
-                      progress: _controller.progress,
-                      errorCount: _controller.errorCount,
-                      commandCount: _controller.totalCommands,
+                    child: ListenableBuilder(
+                      listenable: _controller.playback,
+                      builder: (context, _) => GcodeCanvas(
+                        segments: _controller.segments,
+                        bounds: _controller.bounds,
+                        progress: _controller.progress,
+                        errorCount: _controller.errorCount,
+                        commandCount: _controller.totalCommands,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -148,38 +161,53 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
           onResetSample: _onResetSample,
           errorCount: _controller.errorCount,
           commandCount: _controller.totalCommands,
-          segmentCount: _controller.segments.length,
+          segmentCount: _controller.totalSegments,
           hasParsed: _controller.parseResult != null,
           linesRead: _controller.linesRead,
           loadStageLabel: _loadStageLabel(_controller.loadStage),
           loadMessage: _controller.loadMessage,
         ),
         const SizedBox(height: 8),
-        PlaybackControls(
-          isPlaying: _controller.isPlaying,
-          progress: _controller.progress,
-          speedMultiplier: _controller.speedMultiplier,
-          onPlay: _controller.play,
-          onPause: _controller.pause,
-          onReset: _controller.reset,
-          onSeek: _controller.seek,
-          onSpeedChange: _controller.setSpeed,
+        ListenableBuilder(
+          listenable: _controller.playback,
+          builder: (context, _) => sdk_material.Material(
+            type: sdk_material.MaterialType.transparency,
+            child: PlaybackControls(
+              isPlaying: _controller.isPlaying,
+              progress: _controller.progress,
+              speedMultiplier: _controller.speedMultiplier,
+              onPlay: _controller.play,
+              onPause: _controller.pause,
+              onReset: _controller.reset,
+              onSeek: _controller.seek,
+              onSpeedChange: _controller.setSpeed,
+            ),
+          ),
         ),
         if (_controller.totalCommands > 0) ...[
           const SizedBox(height: 8),
           SizedBox(
             height: 140,
-            child: CommandTimeline(
-              commands: _controller.parseResult?.commands ?? [],
-              errors: _controller.parseResult?.errors ?? [],
-              currentIndex: _controller.currentCommandIndex,
-              maxHeight: 140,
+            child: ValueListenableBuilder<int>(
+              valueListenable: _controller.commandSelection,
+              builder: (context, index, _) => sdk_material.Material(
+                type: sdk_material.MaterialType.transparency,
+                child: CommandTimeline(
+                  commands: _controller.parseResult?.commands ?? [],
+                  errors: _controller.parseResult?.errors ?? [],
+                  currentIndex: index,
+                  maxHeight: 140,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 8),
-          CurrentSegmentInspector(
-            segment: _controller.currentSegment,
-            progress: _controller.currentSegmentProgress,
+          ListenableBuilder(
+            listenable: _controller.playback,
+            builder: (context, _) => CurrentSegmentInspector(
+              segment: _controller.currentSegment,
+              progress: _controller.currentSegmentProgress,
+            ),
           ),
         ],
       ],

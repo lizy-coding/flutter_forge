@@ -80,5 +80,8 @@ String localizedConcept(String concept, AppLocalizations strings) =>
       '授权状态' => strings.concept74,
       '通知投递' => strings.concept75,
       '加载进度' => strings.concept76,
+      '请求修订号' => strings.concept77,
+      '连接代次' => strings.concept78,
+      '事件回放' => strings.concept79,
       _ => concept,
     };

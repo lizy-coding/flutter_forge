@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-09",
+  "forge_head": "fff8e403596b9aeae7a13fb241a77c7b124af46f",
+  "source_state": "uncommitted; existing unrelated worktree changes preserved",
+  "flutter": "3.50.0",
+  "host_os": "27.2.1",
+  "architecture": "arm64",
+  "source_sha256": {
+    "packages/forge_scene_viewer/lib/src/line_path_scene.dart": "64ac534236cab78c06a1a74737c00516e25c38358b92848bfa6ef063e2a15f73",
+    "packages/forge_scene_viewer/test/line_path_data_test.dart": "80016787e2e6372626677100df482b338cdf98d87b0a8cddb69711f17847cd36",
+    "apps/flutter_forge/lib/modules/ui/gcode_visualizer/domain/spatial_program.dart": "67ef73bba5ca7d6807bb5e5b8e14f7198749d0acbf8a0d558a3c553f5441d25f",
+    "apps/flutter_forge/lib/modules/ui/gcode_visualizer/data/bounded_gcode_reader.dart": "cdeae7f47a1af9a10763b1d27365cc4124cb35aa0e3ea10b802e6b2360c6d673",
+    "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_spatial_page.dart": "41df17bf9128ce5a469b616f7d737c68b96de3c28142f123546306c3efc00d2d",
+    "apps/flutter_forge/test/modules/ui/gcode_visualizer/spatial_program_test.dart": "c38632be9144d9f35d48a78e56eb2eb23982d19260e439ed26895aba0b72e54b",
+    "apps/flutter_forge/test/modules/ui/gcode_visualizer/bounded_gcode_reader_test.dart": "5c93f467d769ffe1025ecb965ec5c61a5a74ab719c3159dec43b96374a76a3ba",
+    "apps/flutter_forge/test/modules/ui/gcode_visualizer/gcode_spatial_page_test.dart": "0333e8a606d5c31150670c70abc2d6d032eb32ab66a647e5c965f1ff50e357cf",
+    "apps/flutter_forge/integration_test/gcode_p2_regression_test.dart": "0896f306a349910524a17fa168f6bf6b0a3f61c0e656c92f7940ff314993bfe6"
+  },
+  "checks": {
+    "quality_gate": "PASS",
+    "app_tests_passed": 635,
+    "app_tests_skipped_existing_configuration": 8,
+    "viewer_package_tests_passed": 29,
+    "line_data_tests_passed": 7,
+    "native_rollback_profile": "PASS",
+    "native_topic_profile": "PASS",
+    "gcode_targeted_tests_passed": 67
+  },
+  "limitations": [
+    "Failure is a deterministic origin-normalization error after real GPU line allocations, not an induced GPU OOM.",
+    "Retained model counts describe CPU ownership; GPU completion and native memory reclamation timing are not measured.",
+    "File-byte enforcement does not promise an atomic snapshot of a concurrently modified file.",
+    "No additional platform admission or release acceptance."
+  ]
+}

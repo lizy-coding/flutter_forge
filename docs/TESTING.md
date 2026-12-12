@@ -30,7 +30,7 @@ Windows 真机报告中的开始菜单重启与原生标题栏复核使用以下
 ```powershell
 # WIN-01：每轮由测试者仅从开始菜单启动；脚本不通过 AppsFolder 或直接执行 EXE 兜底
 python tool/windows_ui_acceptance.py --exe '<InstallLocation>/flutter_forge.exe' --output C:/temp/forge-start-menu-01 --launch-mode manual-start-menu --cases main_with_child --iterations 10
-# WIN-02：仅运行主窗口与分类窗口的原生最大化/还原点击与状态对照
+# WIN-02：仅运行主窗口与模块专注窗口的原生最大化/还原点击与状态对照
 python tool/automation.py run --platform windows --case windows-caption --exe '<InstallLocation>/flutter_forge.exe' --output C:/temp/forge-caption-01
 ```
 
@@ -41,6 +41,53 @@ python tool/automation.py run --platform windows --case windows-caption --exe '<
 失败后不会终止测试者启动的进程，便于继续观察。应用标准输出无法附加时 `applicationLogCaptured=false`，不能据此断言应用没有日志错误。
 第二条每次原生点击重新读取 DWM 按钮边界，并用实际最大化状态确认响应；两种窗口都保存调整前/最大化/还原截图，图标可辨性继续标为 `PENDING`，必须人工核对。
 Snap、最小化、F11、跨 DPI、主题和读屏继续按测试清单各自复核，不能由该最大化/还原专项自动判为通过。
+
+### Windows 模块专注窗口专项（ADR 0023）
+
+前置条件：中文界面、解锁的 Windows 交互桌面、主窗口宽度至少 600dp、多窗口能力可用；关闭同构件的其他进程。安装 `python -m pip install -r tool/windows_acceptance_requirements.txt`。源码构建与安装包结果分别记录，不能混用版本。以下命令在仓库根目录运行，输出目录必须不存在：
+
+```powershell
+# provenance.json 填写实际构件的 sourceSha、dirtyPaths、version、buildMode、
+# flutterVersion、engineRevision、构建来源；不能用本机 SDK 版本冒充候选包版本。
+python tool/windows_ui_acceptance.py --exe 'C:/path/flutter_forge.exe' --output C:/temp/forge-module-focus-01 --build-info C:/temp/provenance.json --cases main_with_child reuse distinct_modules reopen alt_f4_child --iterations 1
+```
+
+- `main_with_child`：主窗口从「基础机制」进入「三棵树与生命周期」，再点击模块页工具栏「在专注窗口打开」。子窗口标题为模块名、内容为模块根、本地返回禁用；主窗口仍显示原模块根。普通分类点击不创建窗口。
+- `reuse`：在子窗口进入「State 生命周期」，确认 `Counter: 0`，点击 `setState +1` 到 1；从主窗口重复打开，必须同 HWND、总窗口数为 2，且仍显示 `Counter: 1`。
+- `distinct_modules`（替代旧 `rapid_categories`）：打开同属「基础机制」的「三棵树与生命周期」和「事件循环与微任务」，要求不同 HWND、总窗口数为 3、各自内容正确。该场景是确定性的顺序打开，不宣称并发创建/压力覆盖。
+- `reopen` / `alt_f4_child`：先修改子窗口状态，再用原生关闭按钮/Alt+F4 关闭，观察焦点自然回主窗口且只剩主窗口。`reopen` 再打开后必须回模块根，进入实验时从 0 开始。Windows 可回收 HWND，因此重开不要求句柄数值一定不同。
+
+每轮 `window-observations.jsonl` 分开保存打开请求、原生窗口创建或找到（允许隐藏窗口）、焦点、内容可见及非空白截图、实际窗口数、主窗口打开前后的内容。打开时的截图不主动激活窗口，关闭后先观察焦点再进行后续点击；焦点观察本身不调用激活；失败前已写出的阶段仍保留。没有后续阶段记录表示未完成，不能由窗口创建推断首帧成功。`first-frame-visible` 是 UIA 内容与截图的首次可见观察，**不是引擎首帧时间或 GPU 测量**；复用时是既有页面可见观察。
+
+`result.json` 记录 Windows 系统版本、实际 EXE SHA256、PE 文件版本数值、可选构件来源、PID/HWND 和截图待复核状态。缺少 `--build-info` 时来源为 `NOT_CAPTURED`；必须补齐构件版本与引擎来源后才能形成完整验收记录。`window-count` 统计该 PID 的全部顶层窗口（含隐藏窗口），不只统计标题匹配者。主窗口路由保持目前由模块内容前后相同作 UI 证据，未读取 Router URI；精确 URI 与模块入口卡片的直接打开路径需另行验收。子页打开、跨模块主窗口跳转和管理窗口面板也不由本专项自动覆盖。
+
+### Trace Diagnose 日志采集
+
+平台：**Windows 实际宿主**。优先从上述 direct 模式每轮的 `application.log` 提取 `[multi-window]`；若为空，标记未采集，不解释为无错误。可使用以下源码 Debug 采集路径，再手工执行上面的打开、复用、关闭与重开步骤；这是另一构件/采集方式，单独记录，不能拼成候选包自动验收结果：
+
+```powershell
+# 窗口一：记录本次源码 SHA、脏树和 SDK/engine；运行后手工操作，不注入失败
+New-Item -ItemType Directory C:/temp/forge-focus-trace-01
+git rev-parse HEAD | Out-File C:/temp/forge-focus-trace-01/source.txt
+git status --short | Out-File C:/temp/forge-focus-trace-01/dirty.txt
+flutter --version --machine | Out-File -Encoding utf8 C:/temp/forge-focus-trace-01/flutter.json
+Push-Location apps/flutter_forge
+flutter run -d windows --debug 2>&1 | Tee-Object -FilePath C:/temp/forge-focus-trace-01/raw.log
+Pop-Location
+# 退出后从仓库根目录导出；保留 [multi-window] 前缀和匿名关联 ID
+python tool/prepare_window_trace.py --input C:/temp/forge-focus-trace-01/raw.log --output C:/temp/forge-focus-trace-01/multi-window-redacted.log --platform windows --capture flutter-run-debug-stdout
+# 独立安装的 Trace Diagnose CLI 与 Forge 分开管理，不是 App 或门禁依赖
+C:/tools/trace-diagnose.exe analyze --format json --analysis-pack C:/tools/trace-diagnose/fixtures/analysis-pack/forge-window/forge.json C:/temp/forge-focus-trace-01/multi-window-redacted.log
+
+```
+
+提交给 Trace Diagnose 前人工复核脱敏文件，仅附构件元数据及相关阶段的 HWND 匿名映射；原始日志留本地。非 JSON 的同步警告未包含在白名单导出中，如需诊断，先人工脱敏再附。`create_window` 是管理器创建/就绪链完成的日志，不能单独证明原生首帧或焦点。任何 mock、注入超时、合成失败样本都必须另标 `synthetic=true` 与注入方式，不能称为 Windows 真机故障。
+
+联动诊断（2026-12-11）：`window_open` 在可能失败的前置工作前输出 `started`，并以同一 `sessionId` / `operationId` 输出一次 `succeeded`、`failed` 或 `timed_out`。同模块并发调用共享一次尝试；每个后续打开有新操作 ID。管理器实例作为 session 作用域，控制器分配前已可关联；不以控制器 ID 配对打开尝试。超时仅按 `TimeoutException` 类型分类，错误文字不触发超时结论。旧 `create_window` / `reuse_window` / 失败观察继续保留，中途显示失败后恢复成功不会将整次尝试判成失败。
+
+`prepare_window_trace.py` 是标准库脱敏辅助脚本，输出必须是新文件。它保留阶段、耗时、匿名 ID，以及本专项两条模块路径 `/tree-state`、`/microtask`；其他模块路径和自由文本不导出。它不会补造缺失 ID 或结束事件。`text_warnings` 表示省略的旧文本警告，需在本地原始日志中排查；`malformed`、`oversized` 或零导出会退出 2，不能声称完整取证。测试平台采集必须加 `--capture flutter-test-fake-platform --synthetic`。导出文件只包含窗口事件，不能替代对完整原始日志的异常分析。脚本测试已登记为 `window-trace-tools-tests`，可运行 `python3 tool/automation.py run --platform local --case window-trace-tools-tests --output <new-dir>`。
+
+本次迁移验证（2026-12-10）：执行主机为 macOS，仅跨主机脚本测试；**Windows 真机未验**，无实际 Windows 窗口数、焦点、首帧或构件版本结果。上述为可执行采集步骤，尚无新采集的 Windows 日志样本。 本地执行结果：`PYTHONDONTWRITEBYTECODE=1 python3 tool/windows_ui_acceptance_test.py` 33 项通过；同环境 `tool/automation_test.py` 19 项中 18 通过、1 跳过，`tool/windows_self_test_test.py` 25 项通过。`bash tool/quality_gate.sh` 五阶段全部通过；这些均不构成 Windows 宿主验收，测试输出中的模拟 PASS/FAIL/BLOCKED 仅为 fixture 结果。
 
 共用代码在 `apps/flutter_forge/test/support/automation/`，只属于测试层，不进入业务能力层。
 

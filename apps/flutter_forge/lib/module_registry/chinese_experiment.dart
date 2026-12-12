@@ -1,11 +1,9 @@
-import 'package:flutter/scheduler.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/forge_localization_delegates.dart';
 import 'package:go_router/go_router.dart';
 import 'package:forge_localization/forge_localization.dart';
 import 'module_entry.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 
@@ -45,7 +43,7 @@ class ChineseExperiment extends StatelessWidget {
               locale: const Locale('zh'),
               delegates: [
                 _ChineseNavigationDelegate(frameworkStrings(context).back),
-                ...AppLocalizations.localizationsDelegates,
+                ...forgeLocalizationDelegates,
               ],
               child: child,
             ),
@@ -98,7 +96,7 @@ Widget frameworkLanguage(BuildContext context, Widget child) {
   return Localizations.override(
     context: context,
     locale: controller.effectiveLocale,
-    delegates: AppLocalizations.localizationsDelegates,
+    delegates: forgeLocalizationDelegates,
     child: child,
   );
 }
@@ -154,17 +152,15 @@ class _ExperimentNavigatorLocaleState extends State<ExperimentNavigatorLocale> {
   }
 
   void _routeChanged() {
-    // Pop notifications can occur while Navigator is building its children.
-    if (WidgetsBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+    // Initial Router attachment can build while the scheduler is still idle.
+    // Always coalesce notifications until the frame has finished.
+    if (_framePending) return;
+    _framePending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _framePending = false;
       _updatePath();
-    } else if (!_framePending) {
-      _framePending = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _framePending = false;
-        _updatePath();
-      });
-      WidgetsBinding.instance.ensureVisualUpdate();
-    }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -184,7 +180,7 @@ class _ExperimentNavigatorLocaleState extends State<ExperimentNavigatorLocale> {
           ? const Locale('zh')
           : (LocaleScope.maybeOf(context)?.effectiveLocale ??
                 const Locale('zh')),
-      delegates: AppLocalizations.localizationsDelegates,
+      delegates: forgeLocalizationDelegates,
       child: widget.child,
     );
   }

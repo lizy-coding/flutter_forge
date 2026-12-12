@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-11",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "sourceHead": "fff8e403596b9aeae7a13fb241a77c7b124af46f",
+  "sourceScope": "dirty workspace, uncommitted; no release acceptance",
+  "flutter": {
+    "frameworkVersion": "3.50.0",
+    "frameworkRevision": "ab2912035e160d9cad6306df307576da6128ebdb",
+    "engineRevision": "371f77202a73e8dff57a8b3bff75bca55c090aee",
+    "dartSdkVersion": "3.14.0"
+  },
+  "buildMode": "debug",
+  "renderer": "Impeller MetalSDF (observed stdout)",
+  "sourceFilesSha256": {
+    "apps/flutter_forge/lib/shared/multi_window/multi_window_manager.dart": "863bcb7a4a62df774ba0b984aed69baa52cc5a502e2b97e138d558e1757c0d80",
+    "apps/flutter_forge/lib/module_registry/chinese_experiment.dart": "86b9282b3cde078e657b03812428d849dcb59139396de969b6dd4352d6ba66f1"
+  },
+  "traceDiagnoseVersion": "0.1.0",
+  "analysisPackVersion": "0.2.0",
+  "fullRawLogAnalysis": {
+    "before": {
+      "inputKind": "actual macOS Debug stdout; not synthetic",
+      "rawLogSha256": "2cb2944960a427334c9957b4b91cc9bd0b91f3922bc881382c97110eb9f1d41c",
+      "rawLogLinesAtAnalysis": 172,
+      "scanComplete": true,
+      "findingCounts": {
+        "flutter_build_completed": 1,
+        "flutter_launch_requested": 1,
+        "flutter_sync_reported": 1,
+        "runtime_exception": 2
+      },
+      "windowOutcomes": {
+        "forge.window.create_window": {
+          "observed": 2
+        },
+        "forge.window.open": {
+          "succeeded": 3
+        },
+        "forge.window.reuse_window": {
+          "observed": 1
+        }
+      },
+      "windowCorrelations": {
+        "forge.window.open": {
+          "matched": 3
+        }
+      },
+      "droppedFindings": 0,
+      "packDroppedFindings": 0,
+      "unusableMatches": 0
+    },
+    "after": {
+      "inputKind": "actual macOS Debug stdout; not synthetic",
+      "rawLogSha256": "7d3869a923875ff0fdd3b72de21f27d20ce5d4c290df0bf9c3825a121e8b1738",
+      "rawLogLinesAtAnalysis": 45,
+      "scanComplete": true,
+      "findingCounts": {
+        "flutter_build_completed": 1,
+        "flutter_launch_requested": 1,
+        "flutter_sync_reported": 1
+      },
+      "windowOutcomes": {
+        "forge.window.create_window": {
+          "observed": 2
+        },
+        "forge.window.open": {
+          "succeeded": 3
+        },
+        "forge.window.reuse_window": {
+          "observed": 1
+        }
+      },
+      "windowCorrelations": {
+        "forge.window.open": {
+          "matched": 3
+        }
+      },
+      "droppedFindings": 0,
+      "packDroppedFindings": 0,
+      "unusableMatches": 0
+    }
+  },
+  "uiObservations": {
+    "method": "CUA accessibility actions and screenshots",
+    "sequence": [
+      "main category basic",
+      "main /tree-state content",
+      "create module window: content visible",
+      "switch main: module content retained",
+      "repeat open: module focused; same controller in logs",
+      "main management panel: one module row",
+      "close through management panel",
+      "reopen: module root content visible"
+    ],
+    "limits": [
+      "not a native HWND census or physical coordinate input acceptance",
+      "child AX tree exposed only window shell; content checked with screenshots",
+      "no counter-state flow was run on actual host",
+      "no Windows host executed",
+      "manager timings are debug samples, not first-frame or focus timings"
+    ]
+  },
+  "applicationVersion": "1.2.16+11",
+  "captureCommands": [
+    "flutter run --no-pub -d macos",
+    "Trace CLI analyze --format json --analysis-pack <frozen-pack> <raw-host-log>"
+  ],
+  "checks": {
+    "qualityGate": "PASS: all five stages",
+    "managerTests": 33,
+    "localeAndWindowWidgetTests": 10,
+    "exporterTests": 9,
+    "windowsHarnessScriptTests": 33,
+    "automationTests": {
+      "passed": 18,
+      "skipped": 1
+    },
+    "traceDiagnoseTests": 19,
+    "windowsHost": "NOT_RUN"
+  },
+  "analysisPackSha256": "70a913bc45c093f366143d59cf281c09f9fbce7117077faddcdadba384809a81"
+}

@@ -165,12 +165,12 @@ class ResultTest(unittest.TestCase):
             self.assertEqual([r['status'] for r in report['runs']], ['FAIL', 'NOT_RUN'])
 
     def test_command_resolution_keeps_argument_boundaries_without_a_shell(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(a.shutil, 'which', return_value='/sdk with spaces/flutter'):
+        with tempfile.TemporaryDirectory() as directory, patch.object(a.shutil, 'which', return_value='/tools with spaces/python.exe'):
             with patch.object(a.subprocess, 'Popen') as launch:
                 launch.return_value.wait.return_value = 0
-                a.run_owned(['flutter', 'test', 'a path/test.dart'], Path(directory),
+                a.run_owned(['python', '-m', 'unittest', 'a path/test.py'], Path(directory),
                             Path(directory) / 'log', 1)
-                self.assertEqual(launch.call_args.args[0], ['/sdk with spaces/flutter', 'test', 'a path/test.dart'])
+                self.assertEqual(launch.call_args.args[0], ['/tools with spaces/python.exe', '-m', 'unittest', 'a path/test.py'])
                 self.assertFalse(launch.call_args.kwargs.get('shell', False))
 
     def test_batch_dispatch_is_narrow_and_rejects_expansion(self):

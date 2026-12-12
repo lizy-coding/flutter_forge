@@ -1,0 +1,11 @@
+{
+  "scope": "macOS Profile, deterministic origin-normalization fault after GPU allocation; not GPU OOM or native-memory reclamation measurement",
+  "failed_geometry_builds": 2,
+  "failed_nodes_after_error": 0,
+  "failed_batches_after_error": 0,
+  "failed_render_calls": 0,
+  "fresh_instance_render_calls": 2,
+  "fresh_instance_live_nodes": 8,
+  "fresh_instance_disposed": true,
+  "disposed_during_initialization_builds": 0
+}

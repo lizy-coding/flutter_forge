@@ -1,3 +1,6 @@
+// gen-l10n emits Flutter SDK delegates used by legacy dependencies.
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';
@@ -188,6 +191,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get moduleStreamSubscriptionSubtitle => '学习单订阅流与广播流的区别及使用场景';
 
   @override
+  String get moduleStreamEventReplayTitle => 'Stream 进阶：异步状态与迟到事件';
+
+  @override
+  String get moduleStreamEventReplaySubtitle =>
+      '单步回放搜索乱序与重连场景，观察请求修订号和连接代次如何保护当前界面。';
+
+  @override
   String get moduleIsolateBasicTitle => 'Isolate 并发对比';
 
   @override
@@ -221,10 +231,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '使用 shared_preferences 持久化设置项与计数器，理解异步读取与状态恢复';
 
   @override
-  String get moduleGcodeVisualizerTitle => 'G-code 解析与轨迹动画';
+  String get moduleGcodeVisualizerTitle => 'G-code 轨迹实验专题';
 
   @override
-  String get moduleGcodeVisualizerSubtitle => '解析 G-code 指令，绘制刀路轨迹并用动画展示执行过程';
+  String get moduleGcodeVisualizerSubtitle => '二维刀路、曝光光栅与三维空间，用同源样例横向对比';
 
   @override
   String get moduleAdsorptionLineTitle => '智能吸附线画板';
@@ -828,6 +838,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get concept76 => '加载进度';
+
+  @override
+  String get concept77 => '请求修订号';
+
+  @override
+  String get concept78 => '连接代次';
+
+  @override
+  String get concept79 => '事件回放';
 
   @override
   String get startupLoading => '正在加载应用…';

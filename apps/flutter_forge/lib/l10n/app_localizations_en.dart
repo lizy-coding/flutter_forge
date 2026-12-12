@@ -1,3 +1,6 @@
+// gen-l10n emits Flutter SDK delegates used by legacy dependencies.
+// ignore_for_file: deprecated_member_use
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';
@@ -204,6 +207,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compare single-subscription and broadcast streams.';
 
   @override
+  String get moduleStreamEventReplayTitle =>
+      'Advanced Stream: Async state and late events';
+
+  @override
+  String get moduleStreamEventReplaySubtitle =>
+      'Replay out-of-order search results and reconnections to see how request revisions and connection generations protect current state.';
+
+  @override
   String get moduleIsolateBasicTitle => 'Isolate concurrency';
 
   @override
@@ -239,11 +250,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Persist preferences and counters and restore asynchronous state.';
 
   @override
-  String get moduleGcodeVisualizerTitle => 'G-code paths and animation';
+  String get moduleGcodeVisualizerTitle => 'G-code toolpath lab';
 
   @override
   String get moduleGcodeVisualizerSubtitle =>
-      'Parse G-code, render toolpaths and animate execution.';
+      'Compare 2D paths, raster exposure and 3D motion with shared samples.';
 
   @override
   String get moduleAdsorptionLineTitle => 'Alignment snapping canvas';
@@ -868,6 +879,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get concept76 => 'Loading progress';
+
+  @override
+  String get concept77 => 'Request revisions';
+
+  @override
+  String get concept78 => 'Connection generations';
+
+  @override
+  String get concept79 => 'Event replay';
 
   @override
   String get startupLoading => 'Loading application…';
