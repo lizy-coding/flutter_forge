@@ -11,6 +11,7 @@ const modulePlatformPolicies = <String, ModulePlatformSupport>{
   'microtask': ModulePlatformSupport(),
   'debounce_throttle': ModulePlatformSupport(),
   'stream_subscription': ModulePlatformSupport(),
+  'stream_event_replay': ModulePlatformSupport(),
   'isolate_basic': ModulePlatformSupport(
     excludedPlatforms: {AppTargetPlatform.web},
   ),
@@ -26,6 +27,9 @@ const modulePlatformPolicies = <String, ModulePlatformSupport>{
       AppTargetPlatform.iOS,
       AppTargetPlatform.web,
       AppTargetPlatform.windows,
+    },
+    features: {
+      'scene_controls': {AppTargetPlatform.macOS},
     },
   ),
   'adsorption_line': ModulePlatformSupport(),

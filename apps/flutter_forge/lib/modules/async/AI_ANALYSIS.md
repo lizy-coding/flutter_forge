@@ -10,6 +10,7 @@
   },
   "entrypoints": [
     "stream_subscription",
+    "stream_event_replay",
     "isolate_basic",
     "isolate_task_manager"
   ],
@@ -23,6 +24,7 @@
   ],
   "children": [
     "stream_subscription/AI_ANALYSIS.md",
+    "stream_event_replay/AI_ANALYSIS.md",
     "isolate_basic/AI_ANALYSIS.md",
     "isolate_task_manager/AI_ANALYSIS.md"
   ],

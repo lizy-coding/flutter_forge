@@ -1,7 +1,7 @@
 {
   "schema": "flutter_forge.agent_docs.module_index.v1",
   "registry": "lib/module_registry/module_manifest.dart",
-  "count": 35,
+  "count": 36,
   "modules": [
     {
       "id": "graphics_background",
@@ -203,6 +203,33 @@
       "analysis": "lib/modules/async/stream_subscription/AI_ANALYSIS.md"
     },
     {
+      "id": "stream_event_replay",
+      "category": "async",
+      "path": "lib/modules/async/stream_event_replay",
+      "route": "/stream-event-replay",
+      "status": "ready",
+      "depends": [
+        "shared_learning"
+      ],
+      "platform_support": {
+        "target_platforms": [
+          "android",
+          "iOS",
+          "macOS",
+          "web",
+          "windows"
+        ],
+        "excluded_platforms": [],
+        "required_capabilities": [],
+        "unreviewed_dependencies": [],
+        "optional_capabilities": [],
+        "reasons": [],
+        "restriction": null,
+        "features": {}
+      },
+      "analysis": "lib/modules/async/stream_event_replay/AI_ANALYSIS.md"
+    },
+    {
       "id": "isolate_basic",
       "category": "async",
       "path": "lib/modules/async/isolate_basic",
@@ -389,6 +416,7 @@
       "depends": [
         "shared_learning",
         "gcode_core",
+        "forge_scene_viewer",
         "file_picker_bridge",
         "module_registry"
       ],
@@ -408,6 +436,7 @@
         ],
         "required_capabilities": [
           "gcode_render",
+          "scene_render",
           "file_selection"
         ],
         "unreviewed_dependencies": [],
@@ -422,6 +451,16 @@
             ]
           },
           {
+            "capability": "scene_render",
+            "reason": "scene_gpu_adapters",
+            "sources": [
+              "packages/forge_scene_viewer/lib/src/scene_runtime.dart",
+              "apps/flutter_forge/android/app/src/main/AndroidManifest.xml",
+              "apps/flutter_forge/windows/runner/main.cpp",
+              "apps/flutter_forge/lib/modules/ui/flutter_scene_3d/module_entry.dart"
+            ]
+          },
+          {
             "capability": "file_selection",
             "reason": "file_bridge_adapters_web_filename_only",
             "sources": [
@@ -430,7 +469,17 @@
           }
         ],
         "restriction": null,
-        "features": {}
+        "features": {
+          "scene_controls": {
+            "platforms": [
+              "macOS"
+            ],
+            "reason": "desktop_scene_controls_android_view_only",
+            "sources": [
+              "apps/flutter_forge/lib/modules/ui/flutter_scene_3d/scene_interaction_mode.dart"
+            ]
+          }
+        }
       },
       "analysis": "lib/modules/ui/gcode_visualizer/AI_ANALYSIS.md"
     },

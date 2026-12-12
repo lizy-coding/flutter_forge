@@ -94,6 +94,18 @@
       ]
     },
     {
+      "id": "stream_event_replay",
+      "title": "Stream 进阶：异步状态与迟到事件",
+      "route": "/stream-event-replay",
+      "supported_platforms": [
+        "android",
+        "iOS",
+        "macOS",
+        "web",
+        "windows"
+      ]
+    },
+    {
       "id": "isolate_basic",
       "title": "Isolate 并发对比",
       "route": "/isolate-basic",
@@ -173,11 +185,16 @@
     },
     {
       "id": "gcode_visualizer",
-      "title": "G-code 解析与轨迹动画",
+      "title": "G-code 轨迹实验专题",
       "route": "/gcode-visualizer",
       "supported_platforms": [
         "macOS"
       ],
+      "features": {
+        "scene_controls": [
+          "macOS"
+        ]
+      },
       "limitations": [
         {
           "capability": "gcode_render",
@@ -185,6 +202,16 @@
           "sources": [
             "apps/flutter_forge/lib/modules/ui/gcode_visualizer/module_entry.dart",
             "apps/flutter_forge/pubspec.yaml"
+          ]
+        },
+        {
+          "capability": "scene_render",
+          "reason": "scene_gpu_adapters",
+          "sources": [
+            "packages/forge_scene_viewer/lib/src/scene_runtime.dart",
+            "apps/flutter_forge/android/app/src/main/AndroidManifest.xml",
+            "apps/flutter_forge/windows/runner/main.cpp",
+            "apps/flutter_forge/lib/modules/ui/flutter_scene_3d/module_entry.dart"
           ]
         },
         {

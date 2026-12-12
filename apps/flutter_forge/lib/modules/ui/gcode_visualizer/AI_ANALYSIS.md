@@ -26,6 +26,7 @@
     ],
     "required_capabilities": [
       "gcode_render",
+      "scene_render",
       "file_selection"
     ],
     "unreviewed_dependencies": [],
@@ -40,6 +41,16 @@
         ]
       },
       {
+        "capability": "scene_render",
+        "reason": "scene_gpu_adapters",
+        "sources": [
+          "packages/forge_scene_viewer/lib/src/scene_runtime.dart",
+          "apps/flutter_forge/android/app/src/main/AndroidManifest.xml",
+          "apps/flutter_forge/windows/runner/main.cpp",
+          "apps/flutter_forge/lib/modules/ui/flutter_scene_3d/module_entry.dart"
+        ]
+      },
+      {
         "capability": "file_selection",
         "reason": "file_bridge_adapters_web_filename_only",
         "sources": [
@@ -48,7 +59,17 @@
       }
     ],
     "restriction": null,
-    "features": {}
+    "features": {
+      "scene_controls": {
+        "platforms": [
+          "macOS"
+        ],
+        "reason": "desktop_scene_controls_android_view_only",
+        "sources": [
+          "apps/flutter_forge/lib/modules/ui/flutter_scene_3d/scene_interaction_mode.dart"
+        ]
+      }
+    }
   },
   "entrypoints": [
     "module_entry.dart",
@@ -64,6 +85,7 @@
   "depends": [
     "shared_learning",
     "gcode_core",
+    "forge_scene_viewer",
     "file_picker_bridge",
     "module_registry"
   ],
