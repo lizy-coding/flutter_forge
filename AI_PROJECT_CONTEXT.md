@@ -147,11 +147,19 @@
       "ref": "v0.4.0",
       "resolved_ref": "eadbd6b2970973094bbb0bd66ecd04aa1fcd207b",
       "entrypoint": "lib/gcode_core.dart",
+      "parser_entrypoint": "lib/gcode_spatial.dart",
       "flutter_min": "3.47.2",
       "entry_platforms": [
+        "android",
+        "macOS",
+        "web",
+        "windows"
+      ],
+      "render_platforms": [
+        "android",
         "macOS"
       ],
-      "requires": [
+      "render_requires": [
         "impeller",
         "flutter_gpu"
       ],

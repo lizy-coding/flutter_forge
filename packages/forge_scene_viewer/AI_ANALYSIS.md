@@ -29,7 +29,8 @@
   "depends": [
     "flutter_sdk",
     "flutter_scene",
-    "vector_math"
+    "vector_math",
+    "device_info_plus"
   ],
   "children": [],
   "contracts": {

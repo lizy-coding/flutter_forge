@@ -193,6 +193,7 @@ const modules = [
     id: 'gcode_visualizer',
     route: '/gcode-visualizer',
     status: 'ready',
+    optionalCapabilities: ['gcode_render'],
     depends: ['shared_learning', 'gcode_core', 'forge_scene_viewer', 'file_picker_bridge', 'module_registry'],
     title: moduleLabels.moduleGcodeVisualizerTitle,
     subtitle: moduleLabels.moduleGcodeVisualizerSubtitle,

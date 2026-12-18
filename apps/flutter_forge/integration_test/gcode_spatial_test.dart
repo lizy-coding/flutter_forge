@@ -14,7 +14,13 @@ void main() {
   testWidgets('XYZ scene renders, projects, reuses geometry and disposes', (
     tester,
   ) async {
-    expect(defaultTargetPlatform, TargetPlatform.macOS);
+    expect(
+      defaultTargetPlatform,
+      anyOf(TargetPlatform.macOS, TargetPlatform.android),
+    );
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      expect(await AndroidGpuHost.queryCapabilities(), AndroidGpuHost.eligible);
+    }
     final evidence = Directory(
       '${Directory.systemTemp.path}/forge-spatial-evidence',
     );

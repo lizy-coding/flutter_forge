@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_picker_bridge/file_picker_bridge.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +32,44 @@ GcodeLoadSnapshot _snapshot(int lines) => GcodeLoadSnapshot(
 );
 
 void main() {
+  test(
+    'file import refreshes editor source even on identical re-import',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('forge-import');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/sample.nc');
+      const sample = 'G1 X3 Y4\nG91\nG1 Z2\n';
+      await file.writeAsString(sample);
+      final player = GcodePlayerController(vsync: const TestVSync());
+      addTearDown(player.dispose);
+      await player.loadFilePath(file.path);
+      expect(player.source, sample);
+      expect(player.totalCommands, 3);
+      await player.loadFilePath(file.path);
+      expect(player.importRevision, 2);
+      await file.writeAsBytes([255]);
+      await player.loadFilePath(file.path);
+      expect(player.loadMessage, contains('UTF-8'));
+      expect(player.source, sample);
+      expect(player.importRevision, 2);
+      await file.delete();
+      await player.loadFilePath(file.path);
+      expect(player.loadMessage, contains('重新选择'));
+      expect(player.loadMessage, isNot(contains(dir.path)));
+    },
+  );
+
+  test('a newer parse supersedes pending file import', () async {
+    final player = GcodePlayerController(vsync: const TestVSync());
+    addTearDown(player.dispose);
+    final pending = player.loadFilePath('pubspec.yaml');
+    player.updateSource('G1 X5');
+    await player.parse();
+    await pending;
+    expect(player.source, 'G1 X5');
+    expect(player.importRevision, 0);
+  });
+
   for (final outcome in [
     'success',
     'cancel',

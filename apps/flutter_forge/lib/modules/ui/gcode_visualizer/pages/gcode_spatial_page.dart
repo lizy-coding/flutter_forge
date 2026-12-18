@@ -54,7 +54,7 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
       _parse();
     } catch (error) {
       if (mounted && generation == _pickGeneration) {
-        setState(() => _fileError = '文件读取失败：$error');
+        setState(() => _fileError = gcodeFileError(error));
       }
     } finally {
       if (mounted) setState(() => _picking = false);

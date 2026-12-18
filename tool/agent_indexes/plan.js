@@ -168,7 +168,7 @@ function writePlan({ writeJson, workspacePackages }) {
             'online video uses a same-origin controlled media asset and waits for a user play gesture',
             'Web release uses local CanvasKit, no service worker registration and a timed loading shell',
             'Safari Release keeps both Isolate modules unavailable because their progress lifecycle did not execute reliably',
-            'WebView, G-code and USB remain unavailable until their existing capability is proven on Web',
+            'Web exposes bounded G-code parsing only. GPU rendering, WebView and USB remain unavailable',
             'conditional imports keep native-only implementations out of the Web compilation path',
           ],
         },

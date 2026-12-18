@@ -22,7 +22,6 @@ void main() {
       '/isolate-basic',
       '/isolate-stream',
       '/webview',
-      '/gcode-visualizer',
       '/usb-detector',
     ]) {
       final module = AppRouteTable.modules.singleWhere(
@@ -34,6 +33,7 @@ void main() {
 
   test('Web catalog exposes the connected platform modules', () {
     for (final path in [
+      '/gcode-visualizer',
       '/dio-interceptor',
       '/file-picker',
       '/online-video-player',
@@ -86,7 +86,8 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
-    expect(find.textContaining('Web'), findsWidgets);
+    expect(find.textContaining('解析完成'), findsOneWidget);
+    expect(find.byKey(const Key('gcode-input')), findsOneWidget);
   });
   testWidgets('Web on a Windows browser retains the Material slider', (
     tester,

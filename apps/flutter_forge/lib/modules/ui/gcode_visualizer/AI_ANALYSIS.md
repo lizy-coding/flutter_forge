@@ -19,54 +19,54 @@
       "windows"
     ],
     "excluded_platforms": [
-      "android",
-      "iOS",
-      "web",
-      "windows"
+      "iOS"
     ],
     "required_capabilities": [
-      "gcode_render",
-      "scene_render",
-      "file_selection"
+      "gcode_parse"
     ],
     "unreviewed_dependencies": [],
-    "optional_capabilities": [],
+    "optional_capabilities": [
+      "gcode_render"
+    ],
     "reasons": [
       {
+        "capability": "gcode_parse",
+        "reason": "bounded_xyz_parser_with_selected_file_stream",
+        "sources": [
+          "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_parser_page.dart",
+          "packages/file_picker_bridge/lib/src/file_picker_service.dart"
+        ]
+      },
+      {
         "capability": "gcode_render",
-        "reason": "macos_gcode_adapter_only",
+        "reason": "gcode_xy_xyz_android_api29_arm64_gpu_or_macos",
         "sources": [
-          "apps/flutter_forge/lib/modules/ui/gcode_visualizer/module_entry.dart",
-          "apps/flutter_forge/pubspec.yaml"
-        ]
-      },
-      {
-        "capability": "scene_render",
-        "reason": "scene_gpu_adapters",
-        "sources": [
-          "packages/forge_scene_viewer/lib/src/scene_runtime.dart",
-          "apps/flutter_forge/android/app/src/main/AndroidManifest.xml",
-          "apps/flutter_forge/windows/runner/main.cpp",
-          "apps/flutter_forge/lib/modules/ui/flutter_scene_3d/module_entry.dart"
-        ]
-      },
-      {
-        "capability": "file_selection",
-        "reason": "file_bridge_adapters_web_filename_only",
-        "sources": [
-          "packages/file_picker_bridge/lib/file_picker_bridge.dart"
+          "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_topic_page.dart",
+          "packages/forge_scene_viewer/lib/src/android_gpu_host.dart"
         ]
       }
     ],
     "restriction": null,
     "features": {
-      "scene_controls": {
+      "gcode_render": {
+        "platforms": [
+          "android",
+          "macOS"
+        ],
+        "reason": "gcode_xy_xyz_android_api29_arm64_gpu_or_macos",
+        "sources": [
+          "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_topic_page.dart",
+          "packages/forge_scene_viewer/lib/src/android_gpu_host.dart"
+        ]
+      },
+      "gcode_raster_compare": {
         "platforms": [
           "macOS"
         ],
-        "reason": "desktop_scene_controls_android_view_only",
+        "reason": "gcode_raster_and_comparison_macos_only",
         "sources": [
-          "apps/flutter_forge/lib/modules/ui/flutter_scene_3d/scene_interaction_mode.dart"
+          "apps/flutter_forge/lib/modules/ui/gcode_visualizer/module_entry.dart",
+          "apps/flutter_forge/pubspec.yaml"
         ]
       }
     }

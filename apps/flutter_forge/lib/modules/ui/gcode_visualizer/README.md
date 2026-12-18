@@ -2,10 +2,15 @@
 
 专题稳定路由为 `/gcode-visualizer`，入口 Widget 为 `GcodeVisualizerEntry`。目录与框架标题支持双语，内部实验按 ADR 0022 使用中文。当前支持范围由 module_registry 和生成契约决定，页面不自行扩大平台支持。
 
-## 四个实验入口
+## 平台与实验入口
+
+Web 和 Windows 直接进入解析实验。Android 10+ ARM64 可进入二维刀路和三维空间，设备信息不足或版本过低时仍可解析。macOS 开放全部实验。绘制还依赖 Impeller 和 Flutter GPU 实际初始化。iOS 未开放。
+
+手动验收时，在浏览器和 Windows 读取 UTF-8 样例，粘贴 G1 X3 Y4、G91、G1 Z2 三行，核对两段共 7 mm。追加 G2 时应指向第 4 行。Android 竖屏分别进入二维和三维，检查播放、拖动进度、切换视角、返回与再次进入。
 
 |入口|学习与比较对象|实现|
 |---|---|---|
+|解析实验|有界导入、XYZ 直线、源行终点与错误诊断|pages/gcode_parser_page.dart|
 |二维刀路|既有二维核心的解析、XY轨迹、指令列表与播放|pages/gcode_visualizer_page.dart|
 |曝光光栅|合成曝光字节、纹理、逐行进度与扫描起点|pages/gcode_raster_page.dart|
 |三维空间|XYZ直线子集、纯Z、三视图、相机及源行定位|pages/gcode_spatial_page.dart|
@@ -22,7 +27,7 @@
 
 ## 数据与渲染边界
 
-- 旧二维链路继续调用 gcode_core v0.3.0 的正式Git依赖。
+- 旧二维链路继续调用 gcode_core v0.4.0 的正式Git依赖。
 - XYZ实验语义由 gcode_core/gcode_spatial.dart 提供，domain/spatial_program.dart 保留教学样例，输入单位归一化为毫米，F仅记录元数据，不提供设备加工估时。
 - 曝光入口通过 gcode_core 的 ExposureBitmap/GcodeCanvas.bitmap 展示合成96×64样本；它不是厂商位图G-code解析器，也不是材料去除仿真。
 - widgets/spatial_scene_view.dart 由独立三维页和对比页共用，处理视口初始化、模型替换、进度监听与销毁。
@@ -34,6 +39,9 @@
 
 ```sh
 flutter test --no-pub test/modules/ui/gcode_visualizer
+flutter test --no-pub --platform chrome test/modules/ui/gcode_visualizer/gcode_parser_test.dart test/shared/web_compatibility_test.dart
+flutter drive --no-pub --no-dds -d <android-id> --target integration_test/gcode_refresh_test.dart --driver test_driver/scene_diagnostics.dart
+flutter drive --no-pub --no-dds -d <android-id> --target integration_test/gcode_spatial_test.dart --driver test_driver/scene_diagnostics.dart
 flutter drive --no-pub -d macos --profile --target integration_test/gcode_topic_test.dart --driver test_driver/scene_diagnostics.dart
 flutter drive --no-pub -d macos --profile --target integration_test/gcode_spatial_test.dart --driver test_driver/scene_diagnostics.dart
 flutter drive --no-pub -d macos --profile --target integration_test/gcode_p2_regression_test.dart --driver test_driver/scene_diagnostics.dart

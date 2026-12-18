@@ -155,6 +155,8 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
         GcodeEditorPanel(
           key: _editorKey,
           initialText: _controller.source,
+          importRevision: _controller.importRevision,
+          streamingFile: _controller.streamingFile,
           onParse: _onParse,
           onLoadFilePath: _onLoadFilePath,
           onPickFilePath: _onPickFilePath,

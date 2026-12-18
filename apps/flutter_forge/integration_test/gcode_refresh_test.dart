@@ -15,7 +15,10 @@ void main() {
   testWidgets('G-code native GPU load seek replace and dispose', (
     tester,
   ) async {
-    expect(defaultTargetPlatform, TargetPlatform.macOS);
+    expect(
+      defaultTargetPlatform,
+      anyOf(TargetPlatform.macOS, TargetPlatform.android),
+    );
     final errors = <Object>[];
     var ready = 0;
     final stats = GcodeRenderStats();
