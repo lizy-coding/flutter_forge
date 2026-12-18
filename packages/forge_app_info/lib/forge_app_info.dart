@@ -1,6 +1,8 @@
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+export 'store_update.dart';
+
 class InstalledAppInfo {
   const InstalledAppInfo({
     required this.version,

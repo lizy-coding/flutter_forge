@@ -1853,6 +1853,18 @@ abstract class AppLocalizations {
   /// **'重试'**
   String get versionRetry;
 
+  /// No description provided for @vivoStoreUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往 vivo 商店检查更新'**
+  String get vivoStoreUpdate;
+
+  /// No description provided for @vivoStoreUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能打开 vivo 应用商店，请在商店中搜索 Flutter Forge。'**
+  String get vivoStoreUnavailable;
+
   /// No description provided for @copyVersion.
   ///
   /// In zh, this message translates to:

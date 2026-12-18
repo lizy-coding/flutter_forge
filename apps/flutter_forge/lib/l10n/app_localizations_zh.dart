@@ -926,6 +926,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get versionRetry => '重试';
 
   @override
+  String get vivoStoreUpdate => '前往 vivo 商店检查更新';
+
+  @override
+  String get vivoStoreUnavailable => '未能打开 vivo 应用商店，请在商店中搜索 Flutter Forge。';
+
+  @override
   String get copyVersion => '复制版本信息';
 
   @override

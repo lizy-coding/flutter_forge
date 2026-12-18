@@ -351,6 +351,8 @@
   "versionLoading": "正在读取安装版本…",
   "versionUnavailable": "暂时无法读取版本信息，请重试。",
   "versionRetry": "重试",
+  "vivoStoreUpdate": "前往 vivo 商店检查更新",
+  "vivoStoreUnavailable": "未能打开 vivo 应用商店，请在商店中搜索 Flutter Forge。",
   "copyVersion": "复制版本信息",
   "versionCopied": "版本信息已复制",
   "versionCopyFailed": "复制失败，请重试。",

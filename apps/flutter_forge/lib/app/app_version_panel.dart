@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:forge_app_info/forge_app_info.dart';
@@ -50,6 +52,22 @@ class _AppVersionPanelState extends State<AppVersionPanel> {
   }
 
   bool _copying = false;
+  bool _openingStore = false;
+  late final _store = StoreUpdatePlatform.instance;
+  late final _canUpdate = _store.queryCapabilities();
+
+  Future<void> _openStore() async {
+    if (_openingStore) return;
+    setState(() => _openingStore = true);
+    final outcome = await _store.openUpdate();
+    if (!mounted) return;
+    setState(() => _openingStore = false);
+    if (outcome != StoreUpdateOutcome.opened) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(appStrings(context).vivoStoreUnavailable)),
+      );
+    }
+  }
 
   Future<void> _copy(InstalledAppInfo info) async {
     setState(() => _copying = true);
@@ -130,6 +148,20 @@ class _AppVersionPanelState extends State<AppVersionPanel> {
                         : strings.editionFull,
                   ),
                   SelectableText(info.packageName),
+                  if (offlineEdition &&
+                      !kIsWeb &&
+                      defaultTargetPlatform == TargetPlatform.android)
+                    FutureBuilder<bool>(
+                      future: _canUpdate,
+                      builder: (context, snapshot) => snapshot.data == true
+                          ? TextButton.icon(
+                              key: const ValueKey('vivo-store-update'),
+                              onPressed: _openingStore ? null : _openStore,
+                              icon: const Icon(Icons.system_update),
+                              label: Text(strings.vivoStoreUpdate),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   TextButton.icon(
                     key: const ValueKey('copy-version-info'),
                     onPressed: _copying ? null : () => _copy(info),

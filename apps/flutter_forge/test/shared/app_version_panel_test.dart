@@ -17,9 +17,24 @@ class _FakeInfo extends AppInfoPlatform {
   Future<AppInfoOutcome> read() async => result;
 }
 
+class _Store extends StoreUpdatePlatform {
+  bool supported = true;
+  int calls = 0;
+  @override
+  Future<bool> queryCapabilities() async => supported;
+  @override
+  Future<StoreUpdateOutcome> openUpdate() async {
+    calls++;
+    return StoreUpdateOutcome.unavailable;
+  }
+}
+
 void main() {
   late _FakeInfo fake;
   setUp(() {
+    final originalStore = StoreUpdatePlatform.instance;
+    StoreUpdatePlatform.instance = _Store()..supported = false;
+    addTearDown(() => StoreUpdatePlatform.instance = originalStore);
     final original = AppInfoPlatform.instance;
     fake = _FakeInfo();
     AppInfoPlatform.instance = fake;
@@ -79,5 +94,34 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('version-retry')));
     await tester.pumpAndSettle();
     expect(find.text('版本 2.0.0 · 构建 5010'), findsOneWidget);
+  });
+  testWidgets('store update requires offline edition, support and a tap', (
+    tester,
+  ) async {
+    final original = StoreUpdatePlatform.instance;
+    final store = _Store();
+    StoreUpdatePlatform.instance = store;
+    addTearDown(() => StoreUpdatePlatform.instance = original);
+    const button = ValueKey('vivo-store-update');
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AppVersionPanel())),
+    );
+    await tester.pumpAndSettle();
+    expect(store.calls, 0);
+    expect(find.byKey(button), offlineEdition ? findsOneWidget : findsNothing);
+    if (offlineEdition) {
+      await tester.tap(find.byKey(button));
+      await tester.pumpAndSettle();
+      expect(store.calls, 1);
+      expect(find.textContaining('未能打开 vivo'), findsOneWidget);
+      store.supported = false;
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: AppVersionPanel(key: ValueKey('unsupported'))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(button), findsNothing);
+    }
   });
 }

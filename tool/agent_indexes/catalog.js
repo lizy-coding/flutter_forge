@@ -29,7 +29,7 @@ const workspacePackages = [
   {
     name: 'forge_app_info', kind: 'flutter_package',
     path: 'packages/forge_app_info', entrypoints: ['lib/forge_app_info.dart'],
-    owns: ['installed_app_version', 'app_info_outcomes'],
+    owns: ['installed_app_version', 'app_info_outcomes', 'vivo_store_update'],
     depends: ['flutter_sdk', 'package_info_plus', 'plugin_platform_interface'],
     validation: ['flutter analyze', 'flutter test'], test_status: 'configured',
   },
