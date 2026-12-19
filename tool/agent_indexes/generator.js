@@ -72,6 +72,7 @@ function loadFacts(root, modules, workspacePackages) {
     flutterVersion: fvm.flutter,
     currentHosts: ['android', 'ios', 'macos', 'web', 'windows'].filter((host) => fs.existsSync(path.join(root, 'apps/flutter_forge', host))),
     gcodeDependency: gitDependency(manifest, lock, 'dependencies', 'gcode_core'),
+    gcodeRenderPlatforms: gcodeModule.platformPolicy.features.gcode_render.platforms,
     gcodeEntryPlatforms: ['android', 'iOS', 'macOS', 'web', 'windows'].filter((host) => !(gcodeModule.excludedPlatforms ?? []).includes(host)),
   };
 }

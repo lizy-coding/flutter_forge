@@ -292,6 +292,8 @@
   "versionLoading": "Reading installed version…",
   "versionUnavailable": "Version information is unavailable. Please retry.",
   "versionRetry": "Retry",
+  "vivoStoreUpdate": "Check for updates in vivo App Store",
+  "vivoStoreUnavailable": "Could not open vivo App Store. Search for Flutter Forge in the store.",
   "copyVersion": "Copy version information",
   "versionCopied": "Version information copied",
   "versionCopyFailed": "Could not copy. Please retry.",

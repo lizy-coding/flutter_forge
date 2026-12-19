@@ -392,7 +392,8 @@
       "id": "gcode-refresh",
       "kind": "integration",
       "platforms": [
-        "macos"
+        "macos",
+        "android"
       ],
       "targets": [
         "integration_test/gcode_refresh_test.dart"
@@ -403,7 +404,8 @@
       "id": "gcode-spatial",
       "kind": "integration",
       "platforms": [
-        "macos"
+        "macos",
+        "android"
       ],
       "targets": [
         "integration_test/gcode_spatial_test.dart"

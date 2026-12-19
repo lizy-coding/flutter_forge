@@ -23,7 +23,7 @@
 | 状态管理演进（`/status-management`） | android、iOS | macOS、windows | web | — | — |
 | Flutter IoC 容器（`/flutter-ioc`） | android、iOS | macOS、windows | web | — | — |
 | 本地持久化（`/local-persistence`） | android、iOS | macOS、windows | web | — | — |
-| G-code 轨迹实验专题（`/gcode-visualizer`） | 不支持 | macOS | 不支持 | scene_controls: 移动端（不支持），桌面端（macOS），Web（不支持） | gcode_render: macos_gcode_adapter_only；scene_render: scene_gpu_adapters；file_selection: file_bridge_adapters_web_filename_only |
+| G-code 轨迹实验专题（`/gcode-visualizer`） | android | macOS、windows | web | gcode_render: 移动端（android），桌面端（macOS），Web（不支持）；gcode_raster_compare: 移动端（不支持），桌面端（macOS），Web（不支持） | gcode_parse: bounded_xyz_parser_with_selected_file_stream；gcode_render: gcode_xy_xyz_android_api29_arm64_gpu_or_macos；gcode_raster_compare: gcode_raster_and_comparison_macos_only |
 | 智能吸附线画板（`/adsorption-line`） | android、iOS | macOS、windows | web | — | — |
 | 下载飞入动效（`/download-animation`） | android、iOS | macOS、windows | web | — | — |
 | 字体选择器（`/font-picker`） | android、iOS | macOS、windows | web | font_file_import: 移动端（android），桌面端（macOS、windows），Web（不支持）；font_preview: 移动端（android、iOS），桌面端（macOS、windows），Web（不支持） | font_file_import: font_import_requires_native_bytes_and_file_bridge；font_preview: web_font_page_has_no_native_preview_controls |

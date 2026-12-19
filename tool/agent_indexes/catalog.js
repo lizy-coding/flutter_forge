@@ -29,7 +29,7 @@ const workspacePackages = [
   {
     name: 'forge_app_info', kind: 'flutter_package',
     path: 'packages/forge_app_info', entrypoints: ['lib/forge_app_info.dart'],
-    owns: ['installed_app_version', 'app_info_outcomes'],
+    owns: ['installed_app_version', 'app_info_outcomes', 'vivo_store_update'],
     depends: ['flutter_sdk', 'package_info_plus', 'plugin_platform_interface'],
     validation: ['flutter analyze', 'flutter test'], test_status: 'configured',
   },
@@ -63,7 +63,7 @@ const workspacePackages = [
     name: 'forge_scene_viewer', kind: 'flutter_package',
     path: 'packages/forge_scene_viewer', entrypoints: ['lib/forge_scene_viewer.dart', 'lib/build_hooks.dart'],
     owns: ['scene_runtime', 'orbit_camera', 'scene_selection', 'render_scheduling', 'render_diagnostics'],
-    depends: ['flutter_sdk', 'flutter_scene', 'vector_math'],
+    depends: ['flutter_sdk', 'flutter_scene', 'vector_math', 'device_info_plus'],
     validation: ['flutter analyze', 'flutter test'], test_status: 'configured',
   },
   {

@@ -3,16 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
 import 'gcode_comparison_page.dart';
 import 'gcode_raster_page.dart';
+import 'gcode_parser_page.dart';
 import 'gcode_spatial_page.dart';
 import 'gcode_visualizer_page.dart';
 
 class GcodeTopicPage extends StatelessWidget {
   const GcodeTopicPage({
     super.key,
+    this.advanced = true,
     this.createScene,
     this.projectionViewBuilder,
     this.rasterCanvasBuilder,
   });
+  final bool advanced;
   final SpatialSceneFactory? createScene;
   final ProjectionViewBuilder? projectionViewBuilder;
   final RasterCanvasBuilder? rasterCanvasBuilder;
@@ -27,7 +30,9 @@ class GcodeTopicPage extends StatelessWidget {
       children: [
         const Text('中文实验 · 按能力分入口 · 用同源样例做横向对照'),
         const SizedBox(height: 8),
-        const Text('从平面轨迹到曝光数据和空间运动，分别观察解析语义、渲染方式与播放策略。实验结果不等于机床执行或材料仿真。'),
+        if (!advanced) const Text('本机开放解析、二维刀路和三维空间。曝光光栅与同源对比仅在 macOS 开放。'),
+        if (advanced)
+          const Text('从平面轨迹到曝光数据和空间运动，分别观察解析语义、渲染方式与播放策略。实验结果不等于机床执行或材料仿真。'),
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -42,13 +47,14 @@ class GcodeTopicPage extends StatelessWidget {
                 '沿用二维核心解析与 XY 绘制，观察指令、轨迹和播放。',
                 const GcodeVisualizerPage(),
               ),
-              (
-                'raster',
-                Icons.grid_on,
-                '曝光光栅',
-                '使用合成灰度与线条，观察纹理及逐行刷新，不经过 G-code 解析。',
-                GcodeRasterPage(canvasBuilder: rasterCanvasBuilder),
-              ),
+              if (advanced)
+                (
+                  'raster',
+                  Icons.grid_on,
+                  '曝光光栅',
+                  '使用合成灰度与线条，观察纹理及逐行刷新，不经过 G-code 解析。',
+                  GcodeRasterPage(canvasBuilder: rasterCanvasBuilder),
+                ),
               (
                 '3d',
                 Icons.view_in_ar,
@@ -56,15 +62,23 @@ class GcodeTopicPage extends StatelessWidget {
                 'XYZ 直线子集、单位与坐标模式、三视图、刀头和源行定位。',
                 GcodeSpatialPage(createScene: createScene),
               ),
-              (
-                'compare',
-                Icons.compare_arrows,
-                '同源横向对比',
-                '一次解析同步展示 XY 与 XYZ，并列出两套解析器的实际差异。',
-                GcodeComparisonPage(
-                  createScene: createScene,
-                  projectionViewBuilder: projectionViewBuilder,
+              if (advanced)
+                (
+                  'compare',
+                  Icons.compare_arrows,
+                  '同源横向对比',
+                  '一次解析同步展示 XY 与 XYZ，并列出两套解析器的实际差异。',
+                  GcodeComparisonPage(
+                    createScene: createScene,
+                    projectionViewBuilder: projectionViewBuilder,
+                  ),
                 ),
+              (
+                'parse',
+                Icons.code,
+                '解析实验',
+                '读取或粘贴源码，查看逐行终点、路程与诊断。',
+                const GcodeParserPage(),
               ),
             ];
             return Wrap(
@@ -110,7 +124,7 @@ class GcodeTopicPage extends StatelessWidget {
           },
         ),
         const SizedBox(height: 16),
-        const Text('建议顺序：二维建立直觉 → 三维观察升降 → 同源对照 → 光栅理解另一种数据表示。'),
+        if (advanced) const Text('建议顺序：二维建立直觉 → 三维观察升降 → 同源对照 → 光栅理解另一种数据表示。'),
       ],
     ),
     sections: const [

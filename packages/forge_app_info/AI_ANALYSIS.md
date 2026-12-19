@@ -20,7 +20,8 @@
   ],
   "owns": [
     "installed_app_version",
-    "app_info_outcomes"
+    "app_info_outcomes",
+    "vivo_store_update"
   ],
   "depends": [
     "flutter_sdk",

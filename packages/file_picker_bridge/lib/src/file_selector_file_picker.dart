@@ -36,6 +36,6 @@ class FileSelectorFilePicker implements FilePickerService {
     );
     if (file == null) return null;
 
-    return PickedFile(path: file.path, name: file.name);
+    return PickedFile(path: file.path, name: file.name, file: file);
   }
 }

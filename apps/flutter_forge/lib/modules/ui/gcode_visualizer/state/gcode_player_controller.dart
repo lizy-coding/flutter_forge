@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,8 @@ import 'package:flutter/scheduler.dart';
 
 import 'package:file_picker_bridge/file_picker_bridge.dart';
 import 'package:gcode_core/gcode_core.dart';
+
+import '../data/bounded_gcode_reader.dart' show gcodeFileError;
 
 const _kDefaultSample = '''
 ; Flutter G-code visualizer sample
@@ -94,6 +97,10 @@ class GcodePlayerController extends ChangeNotifier {
   List<GcodeCommand>? _indexedCommands;
 
   String get source => _source;
+  int _importRevision = 0;
+  int get importRevision => _importRevision;
+  bool _streamingFile = false;
+  bool get streamingFile => _streamingFile;
   GcodeParseResult? get parseResult => _parseResult;
   List<ToolpathSegment> get segments => _segments;
   int get currentCommandIndex => _currentCommandIndex;
@@ -179,10 +186,10 @@ class GcodePlayerController extends ChangeNotifier {
       await load;
       if (_disposed || loadGeneration != _parseGeneration) return null;
       return FileGcodeLineReader.normalizePath(path);
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (_disposed || generation != _parseGeneration) return null;
       _loadStage = GcodeLoadStage.failed;
-      _loadMessage = '文件选择失败: ${error.message ?? error.code}';
+      _loadMessage = '无法打开文件选择器，请重新选择文件。';
       _addLog(_loadMessage);
       notifyListeners();
       return null;
@@ -196,7 +203,7 @@ class GcodePlayerController extends ChangeNotifier {
     } catch (error) {
       if (_disposed || generation != _parseGeneration) return null;
       _loadStage = GcodeLoadStage.failed;
-      _loadMessage = '文件选择失败: $error';
+      _loadMessage = gcodeFileError(error);
       _addLog(_loadMessage);
       notifyListeners();
       return null;
@@ -205,9 +212,28 @@ class GcodePlayerController extends ChangeNotifier {
     }
   }
 
+  // Parse the same bytes that the editor displays. Keep large files on the
+  // streaming pipeline so they never become a single TextField value.
+  Stream<GcodeLoadSnapshot> _importFile(
+    FileGcodeLineReader reader,
+    bool Function() isCurrent,
+  ) async* {
+    final large = await File(reader.path).length() > maxGcodeFileBytes;
+    if (!isCurrent()) return;
+    final text = large ? '' : await readBoundedGcodeFile(reader.path);
+    if (!isCurrent()) return;
+    _source = text;
+    _streamingFile = large;
+    _importRevision++;
+    notifyListeners();
+    if (!isCurrent()) return;
+    yield* _loadSnapshots(large ? reader : StringGcodeLineReader(text));
+  }
+
   Future<void> _loadFromReader(GcodeLineReader reader) {
     if (_disposed) return Future.value();
     final generation = ++_parseGeneration;
+    if (reader is StringGcodeLineReader) _streamingFile = false;
     _cancelLoad();
     _cancelPendingSeek();
     _commandCount = _errorCount = _segmentCount = 0;
@@ -232,7 +258,9 @@ class GcodePlayerController extends ChangeNotifier {
     void fail(Object error) {
       if (!isCurrent()) return;
       _loadStage = GcodeLoadStage.failed;
-      _loadMessage = '读取失败: $error';
+      _loadMessage = reader is FileGcodeLineReader
+          ? gcodeFileError(error)
+          : '读取失败: $error';
       _addLog(_loadMessage);
       notifyListeners();
     }
@@ -248,7 +276,10 @@ class GcodePlayerController extends ChangeNotifier {
     // A listener may synchronously start another load.
     if (!isCurrent()) return completion.future;
     try {
-      final subscription = _loadSnapshots(reader).listen(
+      final snapshots = reader is FileGcodeLineReader
+          ? _importFile(reader, isCurrent)
+          : _loadSnapshots(reader);
+      final subscription = snapshots.listen(
         (snapshot) {
           if (!isCurrent()) return;
           _loadStage = snapshot.stage;
@@ -278,7 +309,10 @@ class GcodePlayerController extends ChangeNotifier {
               '${snapshot.errors.length} 个错误, ${snapshot.linesRead} 行',
             );
           } else if (snapshot.stage == GcodeLoadStage.failed) {
-            _addLog(snapshot.message);
+            if (reader is FileGcodeLineReader) {
+              _loadMessage = gcodeFileError(snapshot.message);
+            }
+            _addLog(_loadMessage);
           }
           notifyListeners();
         },

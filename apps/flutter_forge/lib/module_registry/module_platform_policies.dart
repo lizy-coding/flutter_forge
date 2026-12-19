@@ -22,14 +22,10 @@ const modulePlatformPolicies = <String, ModulePlatformSupport>{
   'flutter_ioc': ModulePlatformSupport(),
   'local_persistence': ModulePlatformSupport(),
   'gcode_visualizer': ModulePlatformSupport(
-    excludedPlatforms: {
-      AppTargetPlatform.android,
-      AppTargetPlatform.iOS,
-      AppTargetPlatform.web,
-      AppTargetPlatform.windows,
-    },
+    excludedPlatforms: {AppTargetPlatform.iOS},
     features: {
-      'scene_controls': {AppTargetPlatform.macOS},
+      'gcode_render': {AppTargetPlatform.android, AppTargetPlatform.macOS},
+      'gcode_raster_compare': {AppTargetPlatform.macOS},
     },
   ),
   'adsorption_line': ModulePlatformSupport(),

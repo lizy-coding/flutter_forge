@@ -57,9 +57,22 @@ const capabilities = {
     reason: 'safari_isolate_progress_unreliable',
     sources: ['apps/flutter_forge/lib/modules/async/isolate_basic', 'apps/flutter_forge/lib/modules/async/isolate_task_manager'],
   },
+  gcode_parse: {
+    fileNames: ['gcode_parser_page.dart'], platforms: targets,
+    replaces: ['file_selection'], requires: ['file_selection'],
+    reason: 'bounded_xyz_parser_with_selected_file_stream',
+    sources: ['apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_parser_page.dart', 'packages/file_picker_bridge/lib/src/file_picker_service.dart'],
+  },
   gcode_render: {
-    dependencies: ['gcode_core'], platforms: ['macOS'],
-    reason: 'macos_gcode_adapter_only',
+    dependencies: ['gcode_core'], platforms: ['android', 'macOS'],
+    replaces: ['scene_render'], requires: ['scene_render'],
+    features: ['gcode_raster_compare'],
+    reason: 'gcode_xy_xyz_android_api29_arm64_gpu_or_macos',
+    sources: ['apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_topic_page.dart', 'packages/forge_scene_viewer/lib/src/android_gpu_host.dart'],
+  },
+  gcode_raster_compare: {
+    platforms: ['macOS'], requires: ['gcode_render'],
+    reason: 'gcode_raster_and_comparison_macos_only',
     sources: ['apps/flutter_forge/lib/modules/ui/gcode_visualizer/module_entry.dart', 'apps/flutter_forge/pubspec.yaml'],
   },
   scene_render: {

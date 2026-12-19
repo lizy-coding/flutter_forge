@@ -17,7 +17,7 @@ function raw(module) {
 test('existing entry policy is preserved while shared requirements are discovered', () => {
   const expected = {
     isolate_basic: ['web'], isolate_task_manager: ['web'],
-    gcode_visualizer: ['android', 'iOS', 'web', 'windows'],
+    gcode_visualizer: ['iOS'],
     flutter_scene_3d: ['iOS', 'web'], usb_detector: targets,
     battery_monitor: ['iOS', 'web', 'windows'],
     usb_network: ['android', 'iOS', 'web'],
@@ -148,4 +148,13 @@ test('generated runtime policy has no acceptance or evidence dependency', () => 
   writePolicies({ modules, writeText: (_, content) => { output = content; } });
   assert.match(output, /scene_controls/);
   assert.doesNotMatch(output, /verification|fingerprint|recorded_at|test_summary/);
+});
+
+test('G-code parsing stays independent of GPU features', () => {
+  const module = modules.find((item) => item.id === 'gcode_visualizer');
+  assert.deepEqual(module.platformPolicy.required_capabilities, ['gcode_parse']);
+  const [row] = supportDeclaration([module]).modules;
+  assert.deepEqual(row.supported_platforms, ['android', 'macOS', 'web', 'windows']);
+  assert.deepEqual(row.features.gcode_render, ['android', 'macOS']);
+  assert.deepEqual(row.features.gcode_raster_compare, ['macOS']);
 });

@@ -4,6 +4,8 @@ class GcodeEditorPanel extends StatefulWidget {
   const GcodeEditorPanel({
     super.key,
     required this.initialText,
+    required this.importRevision,
+    required this.streamingFile,
     required this.onParse,
     required this.onLoadFilePath,
     required this.onPickFilePath,
@@ -18,6 +20,8 @@ class GcodeEditorPanel extends StatefulWidget {
   });
 
   final String initialText;
+  final int importRevision;
+  final bool streamingFile;
   final VoidCallback onParse;
   final ValueChanged<String> onLoadFilePath;
   final Future<String?> Function() onPickFilePath;
@@ -40,6 +44,14 @@ class GcodeEditorPanelState extends State<GcodeEditorPanel> {
   bool _parsePressed = false;
   bool _resetHovered = false;
   bool _parseHovered = false;
+
+  @override
+  void didUpdateWidget(GcodeEditorPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.importRevision != oldWidget.importRevision) {
+      text = widget.initialText;
+    }
+  }
 
   String get text => _controller.text;
   set text(String value) => _controller.text = value;
@@ -157,6 +169,9 @@ class GcodeEditorPanelState extends State<GcodeEditorPanel> {
               maxLines: 8,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
               decoration: InputDecoration(
+                hintText: widget.streamingFile
+                    ? '文件超过 1 MiB，已逐行加载轨迹，源码未载入编辑区。'
+                    : null,
                 isDense: true,
                 contentPadding: const EdgeInsets.all(8),
                 border: OutlineInputBorder(

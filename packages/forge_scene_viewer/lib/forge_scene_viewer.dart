@@ -1,3 +1,4 @@
+export 'src/android_gpu_host.dart';
 export 'src/scene_camera_controller.dart';
 export 'src/scene_selection_controller.dart';
 export 'src/scene_part_definition.dart';

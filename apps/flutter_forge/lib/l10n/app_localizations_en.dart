@@ -972,6 +972,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versionRetry => 'Retry';
 
   @override
+  String get vivoStoreUpdate => 'Check for updates in vivo App Store';
+
+  @override
+  String get vivoStoreUnavailable =>
+      'Could not open vivo App Store. Search for Flutter Forge in the store.';
+
+  @override
   String get copyVersion => 'Copy version information';
 
   @override

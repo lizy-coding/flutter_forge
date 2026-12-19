@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'pages/gcode_topic_page.dart'
+import 'pages/gcode_host_page.dart'
     if (dart.library.js_interop) 'pages/gcode_visualizer_web_page.dart';
 
 class GcodeVisualizerEntry extends StatelessWidget {
@@ -8,6 +8,6 @@ class GcodeVisualizerEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const GcodeTopicPage();
+    return const GcodeHostPage();
   }
 }
