@@ -6,6 +6,8 @@
 
 | 任务 | 阅读顺序 |
 |---|---|
+| 按问题找实验 | [学习地图](LEARNING.md) → [从一次点击读懂架构](ARCHITECTURE.md) |
+| 了解版本和参与方式 | [更新记录](../CHANGELOG.md) → [路线图](../ROADMAP.md) → [贡献指南](../CONTRIBUTING.md) → [授权说明](../LICENSING.md) |
 | 第一次运行 | [项目介绍](../README.md) → [开发指南](DEVELOPMENT.md) → [工具命令](../tool/README.md) |
 | 找模块或修改教学内容 | [模块索引](../apps/flutter_forge/lib/AI_MODULE_INDEX.md) → 目标模块最近的 `AI_ANALYSIS.md` → 源码与测试 |
 | 修改应用壳或平台能力 | [架构上下文](../CONTEXT.md) → [ADR 索引](adr/README.md) → [包职责](../packages/README.md) |
