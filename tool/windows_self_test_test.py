@@ -212,7 +212,8 @@ class SelfTest(unittest.TestCase):
     def test_msix_run_is_one_bounded_round_and_never_full_acceptance(self):
         code, report, commands = self.run_fixture(self.root / 'run')
         self.assertEqual(code, 0)
-        self.assertEqual(report['automated']['executed'], 4)
+        self.assertEqual(report['automated']['executed'], 2)
+        self.assertEqual(commands[0][-2:], ['single_window', 'alt_f4_main'])
         self.assertEqual(report['status'], 'NEEDS_MANUAL_REVIEW')
         self.assertEqual(report['host']['declaredDeviceKind'], 'vm-x64')
         self.assertEqual(commands[0][commands[0].index('--iterations') + 1], '1')
@@ -239,7 +240,7 @@ class SelfTest(unittest.TestCase):
         self.assertFalse(commands)
 
     def test_zero_or_duplicate_native_cases_cannot_pass(self):
-        for name, runs in [('zero', []), ('duplicate', [{'case': 'observation'}] * 4)]:
+        for name, runs in [('zero', []), ('duplicate', [{'case': 'single_window'}] * 2)]:
             with self.subTest(name=name):
                 code, report, _ = self.run_fixture(self.root / name, native_runs=runs)
                 self.assertEqual(code, 1)
@@ -269,7 +270,7 @@ class SelfTest(unittest.TestCase):
         (output / 'notes.txt').write_text('manual observations')
         manual = tool.manual_template('user-exe')
         for item in manual['checks']:
-            if item['id'] != 'caption-minimize-main-child':
+            if item['id'] != 'caption-minimize-main':
                 item.update(status='PASS', note='Observed by tester', evidence=['notes.txt'])
         write_json(output / 'manual-results.json', manual)
         report = {'target': 'user-exe', 'status': 'NEEDS_MANUAL_REVIEW', 'automated': {'status': 'PASS'}}

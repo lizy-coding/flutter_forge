@@ -10,7 +10,8 @@ import 'platform_support_io.dart'
 
 class MultiWindowManager {
   MultiWindowManager._({MultiWindowPlatform? platform})
-    : _platform = platform ?? const DesktopMultiWindowPlatform(),
+    : _enabled = isSupported,
+      _platform = platform ?? const DesktopMultiWindowPlatform(),
       _startupTimeout = const Duration(seconds: 15),
       _diagnosticSink = _printDiagnostic;
 
@@ -19,7 +20,9 @@ class MultiWindowManager {
     MultiWindowPlatform platform, {
     MultiWindowDiagnosticSink? diagnosticSink,
     Duration startupTimeout = const Duration(seconds: 15),
-  }) : _platform = platform,
+    bool enabled = true,
+  }) : _enabled = enabled,
+       _platform = platform,
        _startupTimeout = startupTimeout,
        _diagnosticSink = diagnosticSink ?? _printDiagnostic;
 
@@ -32,6 +35,7 @@ class MultiWindowManager {
   final Set<String> _unreadyWindowIds = {};
   final Map<String, MultiWindowController> _failedStartupWindows = {};
   int _windowStateVersion = 0;
+  final bool _enabled;
   final MultiWindowPlatform _platform;
   final Duration _startupTimeout;
   final MultiWindowDiagnosticSink _diagnosticSink;
@@ -64,6 +68,7 @@ class MultiWindowManager {
   Future<void> updateLocalePreference(String preference) async {
     _localePreference = preference;
     _localeRevision++;
+    if (!_enabled) return;
     final snapshot = localeSnapshot;
     final List<MultiWindowController> controllers;
     try {
@@ -90,7 +95,7 @@ class MultiWindowManager {
 
   /// Starts window lifecycle observation and removes stale entries.
   Future<void> initialize() async {
-    if (!isSupported) return;
+    if (!_enabled) return;
     _windowCloseListener ??= onWindowsChanged.listen((_) {
       unawaited(_calibrateWindows());
     });
@@ -113,6 +118,7 @@ class MultiWindowManager {
       );
 
   Future<List<MultiWindowController>> moduleWindows() async {
+    if (!_enabled) return const [];
     await _calibrateWindows();
     return (await _platform.getAllWindows()).where((controller) {
       final args = parseArguments(controller.arguments);
@@ -124,6 +130,7 @@ class MultiWindowManager {
   }
 
   Future<void> manageModuleWindow(String id, {required bool close}) async {
+    if (!_enabled) return;
     for (final controller in await moduleWindows()) {
       if (controller.windowId != id) continue;
       await (close
@@ -135,7 +142,7 @@ class MultiWindowManager {
   }
 
   Future<String?> _openWindow(WindowArguments definition) {
-    if (!isSupported) return Future.value(null);
+    if (!_enabled) return Future.value(null);
     final key = definition.reuseKey!;
     return _pendingWindows.putIfAbsent(key, () async {
       final operationId = 'open-${++_nextOpenOperation}';
@@ -380,6 +387,7 @@ class MultiWindowManager {
 
   Future<void> updateThemeSelection(String payload) async {
     _themeSelectionPayload = payload;
+    if (!_enabled) return;
     final controllers = await _platform.getAllWindows();
     for (final controller in controllers) {
       final arguments = parseArguments(controller.arguments);

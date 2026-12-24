@@ -45,12 +45,10 @@ py -3 -m venv .selftest-venv
 
 也可用 `./Start-SelfTest.ps1 -Mode run -DeviceKind physical-x64 -Output <新目录>`。若本机执行策略不允许运行 PS1，使用上面的 Python 命令，不更改或绕过执行策略。
 
-默认自动定位**当前用户按 EXE 安装的 Flutter Forge**；MSIX 测试显式传 `--target installed`，校验实际 EXE hash。运行四个场景，每个只执行一次、各启动一次应用：
+默认自动定位**当前用户按 EXE 安装的 Flutter Forge**；MSIX 测试显式传 `--target installed`，校验实际 EXE hash。稳定单窗候选运行两个场景，每个只执行一次、各启动一次应用：
 
-1. `observation`：同一首页连续截图 3 次，再通过最新查询到的控件进入分类专注窗口和教学内容。
-2. `caption_controls`：主窗口与分类窗口的原生最大化/还原、截图与状态检查；视觉仍需人工审核。
-3. `main_with_child`：保留分类窗口关闭主窗口，确认进程退出。
-4. `reopen`：关闭分类窗口、重新打开、操作教学内容并退出。
+1. `single_window`：在主窗口进入分类和三棵树教学页，确认不出现专注窗口操作，计数加一，最大化和还原后状态保留，关闭并确认进程退出。
+2. `alt_f4_main`：独立启动后使用 Alt+F4 关闭主窗口。单窗结果不覆盖专注窗口。
 
 初始截图、输入或窗口聚焦失败时停止并记录 `BLOCKED`；实际状态断言失败为 `FAIL`，不以跳过或 Invoke 替代物理点击。原外部自动化接口的缓存问题仍需其自身复核，独立 UIA 路径成功不代表那些接口已修复。整个辅助执行有 600 秒上限；超时后若仍有本次测试应用，请正常关闭并保留证据。
 
@@ -88,7 +86,7 @@ $info | Format-List source_sha,version,install_scope,signing
 
 在无管理员凭据的标准用户账户运行该 EXE，记录是否触发提权、实际安装目录、开始菜单、首次启动/重启、偏好写入、升级和卸载结果。正常目标是安装到用户目录。先记录已有 EXE/MSIX 与偏好，未经确认不卸载旧基线；EXE 与 MSIX 的数据迁移不可推定。
 
-`windows_self_test.py` 当前默认验证 MSIX 安装身份；不要用其 MSIX 身份检查判定 EXE 安装失败。EXE 的辅助复核显式选择 `--target user-exe`，从当前用户的 Inno Setup 安装记录定位程序并校验 EXE hash，不依赖 MSIX 证书。安装、升级和卸载动作仍由测试者按本节记录。签名、安装、升级、卸载及交互各自报告，构建成功不自动转换为标准用户 PASS。
+`windows_self_test.py` 默认验证按用户安装的 EXE，MSIX 需要显式指定 `--target installed`。EXE 的辅助复核显式选择 `--target user-exe`，从当前用户的 Inno Setup 安装记录定位程序并校验 EXE hash，不依赖 MSIX 证书。安装、升级和卸载动作仍由测试者按本节记录。签名、安装、升级、卸载及交互各自报告，构建成功不自动转换为标准用户 PASS。
 
 
 ```powershell
@@ -115,9 +113,9 @@ EXE 候选从验证过的暂存目录打包，包含应用本地 VC++ 运行库�
 | EXE-upgrade | 较低版本到当前候选的升级，记录前后版本、包 hash 和预期偏好是否保留；同版本重装不得算通过 |
 | EXE-uninstall | 经所有者确认后卸载本次 EXE 安装，记录入口、文件及用户数据实际处理结果；不删除原始导入文件 |
 | EXE-reinstall | 再次按用户安装并启动，记录依赖及数据状态，不把旧残留程序误当新安装 |
-| focus-F11 | 分类窗口关闭后回到主窗口、Alt+Tab 和最小化恢复后，记录焦点与 F11 往返 |
+| focus-F11 | 从模块返回主窗口首页、Alt+Tab 和最小化恢复后，记录焦点与 F11 往返 |
 | Chinese-IME | 真实中文输入法组合、选择、提交、搜索及返回；工具注入失败另行记录 |
-| caption-minimize-main-child | 主窗口、分类窗口分别物理点击最小化并记录 IsIconic、点击目标和恢复结果；可见按钮、系统菜单或最大化成功不能替代最小化通过 |
-| DPI-100-125 | 100% 和原失败的 125% 下主/分类窗口原生按钮及阅读/点击；截图与输入状态分别记录 |
+| caption-minimize-main | 主窗口物理点击最小化并记录 IsIconic、点击目标和恢复结果；可见按钮、系统菜单或最大化成功不能替代最小化通过 |
+| DPI-100-125 | 100% 和原失败的 125% 下主窗口原生按钮及阅读/点击；截图与输入状态分别记录 |
 
 缺少旧版本或设备条件时记 BLOCKED/NOT_RUN，不为了得到整体 PASS 填写未做操作。安装/卸载动作始终由测试者操作；报告内 installationAcceptance 明确标为人工证据。当前进程若已提权，user-exe 自测会阻塞，不能将管理员终端的交互结果当作标准用户验收。

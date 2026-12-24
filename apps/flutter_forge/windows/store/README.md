@@ -124,7 +124,7 @@ Get-AppxPackage -Name Forest.FlutterForge.LocalTest | Select-Object Name,Version
 
 - 安装包身份、版本、开始菜单激活、首次启动、关闭、重启、升级和卸载。
 - 搜索 → 分类 → 确定性模块 → 返回；键盘焦点与快捷键。
-- 主窗口和显式分类专注窗口的关闭、重开与退出边界。
+- Windows 单窗口模式的模块导航、状态保持、重开与退出边界。
 - 标准用户、DPI/缩放、系统明暗/高对比度；Windows 10 的最低版本与 Windows 11 分别记录。
 - 原生文件选择、WebView2 可写目录、依赖缺失时反馈；GPU/BLE 等保持专项，不放进默认 smoke。
 

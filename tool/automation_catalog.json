@@ -200,6 +200,35 @@
       "timeout": 240
     },
     {
+      "id": "windows-resource-probe",
+      "kind": "manual",
+      "platforms": ["windows"],
+      "targets": ["tool/windows_resource_probe.py"],
+      "timeout": 1200
+    },
+    {
+      "id": "windows-resource-tests",
+      "kind": "python",
+      "platforms": ["local"],
+      "targets": ["tool/windows_resource_probe_test.py"],
+      "timeout": 60
+    },
+    {
+      "id": "windows-single-native",
+      "kind": "integration",
+      "platforms": ["windows"],
+      "targets": ["integration_test/windows_single_window_test.dart"],
+      "timeout": 240
+    },
+    {
+      "id": "windows-single-ui",
+      "kind": "windows-ui",
+      "platforms": ["windows"],
+      "targets": ["tool/windows_ui_acceptance.py"],
+      "native_cases": ["single_window", "alt_f4_main"],
+      "timeout": 300
+    },
+    {
       "id": "windows-lifecycle",
       "kind": "windows-ui",
       "platforms": [

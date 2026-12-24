@@ -74,6 +74,10 @@ void DesktopMultiWindowPlugin::HandleMethodCall(
   }
 
   if (method == "createWindow") {
+#if defined(DESKTOP_MULTI_WINDOW_DISABLE_CREATION)
+    result->Error("WINDOW_CREATION_DISABLED", "This host uses a single window");
+    return;
+#else
     auto args = std::get_if<flutter::EncodableMap>(method_call.arguments());
     auto window_id = MultiWindowManager::Instance()->Create(args);
     if (window_id.empty()) {
@@ -82,6 +86,7 @@ void DesktopMultiWindowPlugin::HandleMethodCall(
     }
     result->Success(flutter::EncodableValue(window_id));
     return;
+#endif
   } else if (method == "getWindowDefinition") {
     flutter::EncodableMap definition;
     definition[flutter::EncodableValue("windowId")] =

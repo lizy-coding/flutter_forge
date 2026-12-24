@@ -34,6 +34,12 @@ class FakeSession:
     def focus(self, window):
         pass
 
+    def button(self, window, name):
+        self.actions.append(('button', window.handle, name))
+
+    def text_visible(self, window, text):
+        return False
+
     def attach_monitor(self):
         pass
 
@@ -197,6 +203,25 @@ class DesktopObservationTest(unittest.TestCase):
 
 
 class ScenariosTest(unittest.TestCase):
+    def test_single_window_never_opens_child_and_keeps_state(self):
+        session = FakeSession()
+        session.open_module = Mock(side_effect=AssertionError('child requested'))
+        result = run_case(session, 'single_window')
+        self.assertEqual(result['nativeHwnds'], [])
+        self.assertEqual(session.actions.count(('expect-text', 1, 'Counter: 1')), 2)
+        self.assertIn(('caption-controls', 1), session.actions)
+
+    def test_single_window_rejects_controls_and_hidden_children(self):
+        for label in ('管理专注窗口', '在专注窗口打开'):
+            session = FakeSession()
+            session.text_visible = lambda window, text: text == label
+            with self.assertRaisesRegex(AssertionError, 'Unexpected focus'):
+                run_case(session, 'single_window')
+        session = FakeSession()
+        session.live.append(Window('hidden', 2))
+        with self.assertRaisesRegex(AssertionError, 'window count'):
+            run_case(session, 'single_window')
+
     def test_observation_captures_same_main_window_three_times_before_interaction(self):
         self.assertNotIn('observation', DEFAULT_CASES)
         session = FakeSession()

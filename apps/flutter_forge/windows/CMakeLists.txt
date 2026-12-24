@@ -57,6 +57,10 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Forge only: block even direct channel calls before a second engine starts.
+target_compile_definitions(desktop_multi_window_plugin PRIVATE
+  DESKTOP_MULTI_WINDOW_DISABLE_CREATION=1)
+
 # The BLE generated header contains Unicode. Scope encoding to that plugin;
 # do not change /WX or the caller's CL environment.
 if(MSVC AND TARGET universal_ble_plugin)
