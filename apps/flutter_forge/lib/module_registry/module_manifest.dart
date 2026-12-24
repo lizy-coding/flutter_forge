@@ -16,6 +16,7 @@ import '../modules/basic/debounce_throttle/module_entry.dart';
 import '../modules/async/stream_subscription/module_entry.dart';
 import '../modules/async/stream_subscription/module_routes.dart';
 import '../modules/async/stream_event_replay/module_entry.dart';
+import '../modules/async/observation_recovery/module_entry.dart';
 import '../modules/async/isolate_basic/module_entry.dart';
 import '../modules/async/isolate_basic/module_routes.dart';
 import '../modules/async/isolate_task_manager/module_entry.dart';
@@ -176,6 +177,18 @@ final List<ModuleEntry> moduleManifest = [
     status: ModuleStatus.ready,
     platformSupport: modulePlatformPolicies['stream_event_replay']!,
     builder: (context) => const StreamEventReplayEntry(),
+  ),
+  ModuleEntry(
+    title: '观察中断后的状态恢复',
+    path: '/observation-recovery',
+    subtitle: '夹具仍然锁定，旧预览还能用吗？对照三段历史，分清快照、变化计数和内容修订。',
+    category: ModuleCategory.async,
+    difficulty: Difficulty.advanced,
+    concepts: ['状态快照', '观察空窗', '内容修订', '事件去重'],
+    estimatedMinutes: 10,
+    status: ModuleStatus.ready,
+    platformSupport: modulePlatformPolicies['observation_recovery']!,
+    builder: (context) => const ObservationRecoveryEntry(),
   ),
   ModuleEntry(
     title: 'Isolate 并发对比',

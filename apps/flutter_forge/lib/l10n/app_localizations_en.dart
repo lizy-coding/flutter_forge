@@ -211,6 +211,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Advanced Stream: Async state and late events';
 
   @override
+  String get moduleObservationRecoveryTitle =>
+      'Recovering state after an observation gap';
+
+  @override
+  String get moduleObservationRecoverySubtitle =>
+      'The clamp is locked again. Can you trust the old preview? Compare snapshots, change counts and content revisions.';
+
+  @override
+  String get concept84 => 'State snapshot';
+
+  @override
+  String get concept85 => 'Observation gap';
+
+  @override
+  String get concept86 => 'Content revision';
+
+  @override
+  String get concept87 => 'Event deduplication';
+
+  @override
   String get moduleStreamEventReplaySubtitle =>
       'Replay out-of-order search results and reconnections to see how request revisions and connection generations protect current state.';
 

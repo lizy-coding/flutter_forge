@@ -3,6 +3,10 @@ import '../l10n/app_localizations.dart';
 
 String localizedConcept(String concept, AppLocalizations strings) =>
     switch (concept) {
+      '状态快照' => strings.concept84,
+      '观察空窗' => strings.concept85,
+      '内容修订' => strings.concept86,
+      '事件去重' => strings.concept87,
       '像素' => strings.concept0,
       '纹理' => strings.concept1,
       '片元着色器' => strings.concept2,

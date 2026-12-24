@@ -106,6 +106,18 @@
       ]
     },
     {
+      "id": "observation_recovery",
+      "title": "观察中断后的状态恢复",
+      "route": "/observation-recovery",
+      "supported_platforms": [
+        "android",
+        "iOS",
+        "macOS",
+        "web",
+        "windows"
+      ]
+    },
+    {
       "id": "isolate_basic",
       "title": "Isolate 并发对比",
       "route": "/isolate-basic",

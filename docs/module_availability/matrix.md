@@ -18,6 +18,7 @@
 | 防抖与节流（`/debounce-throttle`） | android、iOS | macOS、windows | web | — | — |
 | Stream 订阅机制（`/stream-subscription`） | android、iOS | macOS、windows | web | — | — |
 | Stream 进阶：异步状态与迟到事件（`/stream-event-replay`） | android、iOS | macOS、windows | web | — | — |
+| 观察中断后的状态恢复（`/observation-recovery`） | android、iOS | macOS、windows | web | — | — |
 | Isolate 并发对比（`/isolate-basic`） | android、iOS | macOS、windows | 不支持 | — | isolates: safari_isolate_progress_unreliable |
 | 多任务 Isolate 管理器（`/isolate-stream`） | android、iOS | macOS、windows | 不支持 | — | isolates: safari_isolate_progress_unreliable |
 | 状态管理演进（`/status-management`） | android、iOS | macOS、windows | web | — | — |

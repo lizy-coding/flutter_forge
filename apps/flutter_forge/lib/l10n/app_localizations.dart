@@ -449,6 +449,42 @@ abstract class AppLocalizations {
   /// **'Stream 进阶：异步状态与迟到事件'**
   String get moduleStreamEventReplayTitle;
 
+  /// No description provided for @moduleObservationRecoveryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'观察中断后的状态恢复'**
+  String get moduleObservationRecoveryTitle;
+
+  /// No description provided for @moduleObservationRecoverySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'夹具仍然锁定，旧预览还能用吗？对照三段历史，分清快照、变化计数和内容修订。'**
+  String get moduleObservationRecoverySubtitle;
+
+  /// No description provided for @concept84.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态快照'**
+  String get concept84;
+
+  /// No description provided for @concept85.
+  ///
+  /// In zh, this message translates to:
+  /// **'观察空窗'**
+  String get concept85;
+
+  /// No description provided for @concept86.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容修订'**
+  String get concept86;
+
+  /// No description provided for @concept87.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件去重'**
+  String get concept87;
+
   /// No description provided for @moduleStreamEventReplaySubtitle.
   ///
   /// In zh, this message translates to:
