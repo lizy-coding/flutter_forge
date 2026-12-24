@@ -1,0 +1,10 @@
+name: forge_agent_core
+description: In-process experiment actions, observations and cancellable demonstrations.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.11.5
+resolution: workspace
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

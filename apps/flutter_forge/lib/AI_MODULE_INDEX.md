@@ -209,7 +209,8 @@
       "route": "/stream-event-replay",
       "status": "ready",
       "depends": [
-        "shared_learning"
+        "shared_learning",
+        "forge_agent_core"
       ],
       "platform_support": {
         "target_platforms": [
@@ -237,6 +238,7 @@
       "status": "ready",
       "depends": [
         "shared_learning",
+        "forge_agent_core",
         "module_registry",
         "go_router"
       ],

@@ -41,6 +41,7 @@
     "layout": "pub_workspace",
     "workspace_root": ".",
     "members": [
+      "packages/forge_agent_core",
       "packages/forge_articles",
       "apps/flutter_forge",
       "packages/file_picker_bridge",
@@ -60,6 +61,12 @@
     "resolution_blocker": "none"
   },
   "internal_packages": [
+    {
+      "name": "forge_agent_core",
+      "type": "dart_package",
+      "path": "packages/forge_agent_core",
+      "entrypoint": "lib/forge_agent_core.dart"
+    },
     {
       "name": "forge_app_info",
       "type": "flutter_package",

@@ -20,7 +20,8 @@
   "depends": [
     "shared_learning",
     "module_registry",
-    "go_router"
+    "go_router",
+    "forge_agent_core"
   ],
   "children": [
     "stream_subscription/AI_ANALYSIS.md",

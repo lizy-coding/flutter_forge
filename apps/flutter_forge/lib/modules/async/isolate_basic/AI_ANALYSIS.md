@@ -51,6 +51,7 @@
   ],
   "depends": [
     "shared_learning",
+    "forge_agent_core",
     "module_registry",
     "go_router"
   ],

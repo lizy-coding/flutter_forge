@@ -212,7 +212,7 @@ function writeContracts({ appRoot, modules, workspacePackages, categoryMeta, con
       kind: 'shared_index',
       entrypoints: ['learning', 'multi_window', 'platform', 'popup', 'table', 'workflows'],
       owns: ['business_free_capabilities', 'learning_templates', 'desktop_window_lifecycle', 'platform_boundaries', 'popup_ownership', 'reusable_table_view', 'workflow_control_transport'],
-      depends: ['desktop_multi_window', 'packages/file_picker_bridge', 'dio'],
+      depends: ['desktop_multi_window', 'packages/file_picker_bridge', 'packages/forge_agent_core', 'dio'],
       children: ['multi_window/AI_ANALYSIS.md', 'platform/AI_ANALYSIS.md', 'popup/AI_ANALYSIS.md', 'table/AI_ANALYSIS.md', 'workflows/AI_ANALYSIS.md', 'genui/AI_ANALYSIS.md'],
     });
     writeIndex({

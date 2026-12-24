@@ -10,6 +10,8 @@ environment:
 resolution: workspace
 
 dependencies:
+  forge_agent_core:
+    path: ../../packages/forge_agent_core
   forge_app_info:
     path: ../../packages/forge_app_info
   forge_localization:

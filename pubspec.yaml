@@ -8,6 +8,7 @@ environment:
 # workspace 必须保持为最后一个顶层节：tool/agent_indexes 的契约测试
 # 通过向文件末尾追加成员行来验证未配置成员不能从生成契约中消失。
 workspace:
+  - packages/forge_agent_core
   - packages/forge_articles
   - apps/flutter_forge
   - packages/file_picker_bridge

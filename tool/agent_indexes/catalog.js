@@ -27,6 +27,12 @@ const categoryOwnership = {
 
 const workspacePackages = [
   {
+    name: 'forge_agent_core', kind: 'dart_package',
+    path: 'packages/forge_agent_core', entrypoints: ['lib/forge_agent_core.dart'],
+    owns: ['experiment_session', 'versioned_observations', 'cancellable_demonstrations'],
+    depends: [], validation: ['dart analyze', 'flutter test'], test_status: 'configured',
+  },
+  {
     name: 'forge_app_info', kind: 'flutter_package',
     path: 'packages/forge_app_info', entrypoints: ['lib/forge_app_info.dart'],
     owns: ['installed_app_version', 'app_info_outcomes', 'vivo_store_update'],
