@@ -18,9 +18,9 @@ import xml.etree.ElementTree as ET
 from windows_ui_acceptance import Blocked, process_ids_for_executable
 
 SCHEMA = 'flutter_forge.windows_self_test.v2'
-NATIVE_CASES = ['observation', 'caption_controls', 'main_with_child', 'reopen']
+NATIVE_CASES = ['single_window', 'alt_f4_main']
 MANUAL_IDS = ['A04', 'A05', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07',
-              'C04-visual', 'configure-log', 'focus-F11', 'Chinese-IME', 'DPI-100-125', 'caption-minimize-main-child']
+              'C04-visual', 'configure-log', 'focus-F11', 'Chinese-IME', 'DPI-100-125', 'caption-minimize-main']
 USER_INSTALL_IDS = ['EXE-install', 'EXE-upgrade', 'EXE-uninstall', 'EXE-reinstall']
 NS = {'p': 'http://schemas.microsoft.com/appx/manifest/foundation/windows10'}
 
@@ -416,7 +416,7 @@ def main(argv=None):
             native = read_json(native_path)
             if args.manual_start_menu and native.get('runs'):
                 report['startMenuEvidence'] = 'user-attested-start-menu'
-            if any(item.get('case') == 'observation' for item in native.get('runs', [])):
+            if any(item.get('case') == 'single_window' for item in native.get('runs', [])):
                 report['desktop']['captureAndInput'] = 'OBSERVED_IN_NATIVE_RUN'
             expected = len(NATIVE_CASES)
             cases = [item.get('case') for item in native.get('runs', [])]

@@ -491,8 +491,9 @@ class Session:
             self.monitor_log.close()
 
 
-DEFAULT_CASES = ['caption', 'alt_f4_main', 'alt_f4_child', 'main_with_child', 'reopen', 'reuse', 'distinct_modules']
-CASES = [*DEFAULT_CASES, 'caption_controls', 'observation']
+DEFAULT_CASES = ['single_window', 'alt_f4_main']
+CASES = [*DEFAULT_CASES, 'caption', 'alt_f4_child', 'main_with_child', 'reopen',
+         'reuse', 'distinct_modules', 'caption_controls', 'observation']
 
 
 def run_case(session, case):
@@ -501,7 +502,31 @@ def run_case(session, case):
     session.attach_monitor()
     handles = []
     observations = []
-    if case == 'observation':
+    if case == 'single_window':
+        def check_main():
+            session.expect_count(1)
+            for label in ('在专注窗口打开', '管理专注窗口'):
+                if session.text_visible(main, label):
+                    raise AssertionError(f'Unexpected focus window action: {label}')
+
+        session.expect_text(main, '基础机制')
+        check_main()
+        session.button(main, '基础机制')
+        session.expect_text(main, TREE_TITLE)
+        check_main()
+        session.button(main, TREE_TITLE)
+        session.expect_text(main, TREE_ROOT)
+        check_main()
+        session.button(main, 'State 生命周期\nStatefulWidget 生命周期 + setState')
+        session.expect_text(main, 'Counter: 0')
+        session.button(main, 'setState +1')
+        session.expect_text(main, 'Counter: 1')
+        check_main()
+        session.picture(main, 'single-window-state')
+        observations.append(session.caption_controls(main, 'main-caption'))
+        session.expect_text(main, 'Counter: 1')
+        check_main()
+    elif case == 'observation':
         for index in range(3):
             session.picture(main, f'preflight-main-{index}')
         child = session.open_module(main)
@@ -563,7 +588,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--exe', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--iterations', type=int, default=10)
+    parser.add_argument('--iterations', type=int, default=1)
     parser.add_argument('--cases', nargs='+', choices=CASES, default=DEFAULT_CASES)
     parser.add_argument('--launch-mode', choices=['direct', 'manual-start-menu'], default='direct')
     parser.add_argument('--procdump', type=Path)

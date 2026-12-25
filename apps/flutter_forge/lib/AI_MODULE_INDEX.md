@@ -1,7 +1,7 @@
 {
   "schema": "flutter_forge.agent_docs.module_index.v1",
   "registry": "lib/module_registry/module_manifest.dart",
-  "count": 36,
+  "count": 37,
   "modules": [
     {
       "id": "graphics_background",
@@ -209,7 +209,8 @@
       "route": "/stream-event-replay",
       "status": "ready",
       "depends": [
-        "shared_learning"
+        "shared_learning",
+        "forge_agent_core"
       ],
       "platform_support": {
         "target_platforms": [
@@ -230,6 +231,34 @@
       "analysis": "lib/modules/async/stream_event_replay/AI_ANALYSIS.md"
     },
     {
+      "id": "observation_recovery",
+      "category": "async",
+      "path": "lib/modules/async/observation_recovery",
+      "route": "/observation-recovery",
+      "status": "ready",
+      "depends": [
+        "shared_learning",
+        "forge_agent_core"
+      ],
+      "platform_support": {
+        "target_platforms": [
+          "android",
+          "iOS",
+          "macOS",
+          "web",
+          "windows"
+        ],
+        "excluded_platforms": [],
+        "required_capabilities": [],
+        "unreviewed_dependencies": [],
+        "optional_capabilities": [],
+        "reasons": [],
+        "restriction": null,
+        "features": {}
+      },
+      "analysis": "lib/modules/async/observation_recovery/AI_ANALYSIS.md"
+    },
+    {
       "id": "isolate_basic",
       "category": "async",
       "path": "lib/modules/async/isolate_basic",
@@ -237,6 +266,7 @@
       "status": "ready",
       "depends": [
         "shared_learning",
+        "forge_agent_core",
         "module_registry",
         "go_router"
       ],

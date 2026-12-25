@@ -194,6 +194,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get moduleStreamEventReplayTitle => 'Stream 进阶：异步状态与迟到事件';
 
   @override
+  String get moduleObservationRecoveryTitle => '观察中断后的状态恢复';
+
+  @override
+  String get moduleObservationRecoverySubtitle =>
+      '夹具仍然锁定，旧预览还能用吗？对照三段历史，分清快照、变化计数和内容修订。';
+
+  @override
+  String get concept84 => '状态快照';
+
+  @override
+  String get concept85 => '观察空窗';
+
+  @override
+  String get concept86 => '内容修订';
+
+  @override
+  String get concept87 => '事件去重';
+
+  @override
   String get moduleStreamEventReplaySubtitle =>
       '单步回放搜索乱序与重连场景，观察请求修订号和连接代次如何保护当前界面。';
 

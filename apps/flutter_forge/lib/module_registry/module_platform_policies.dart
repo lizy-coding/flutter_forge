@@ -12,6 +12,7 @@ const modulePlatformPolicies = <String, ModulePlatformSupport>{
   'debounce_throttle': ModulePlatformSupport(),
   'stream_subscription': ModulePlatformSupport(),
   'stream_event_replay': ModulePlatformSupport(),
+  'observation_recovery': ModulePlatformSupport(),
   'isolate_basic': ModulePlatformSupport(
     excludedPlatforms: {AppTargetPlatform.web},
   ),

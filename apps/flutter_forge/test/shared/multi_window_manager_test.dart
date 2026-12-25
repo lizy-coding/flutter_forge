@@ -8,17 +8,46 @@ import 'package:flutter/services.dart';
 import 'package:flutter_forge_app/module_registry/module_category.dart';
 import 'package:flutter_forge_app/shared/multi_window/multi_window_manager.dart';
 import 'package:flutter_forge_app/shared/multi_window/mac_window.dart';
+import 'package:flutter_forge_app/shared/multi_window/platform_support_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'Windows rejects module and legacy creation before native calls',
+    () async {
+      expect(supportsNativeFocusWindows('windows'), isFalse);
+      expect(supportsNativeFocusWindows('macos'), isTrue);
+      expect(supportsNativeFocusWindows('linux'), isTrue);
+      final fake = _FakeMultiWindowPlatform();
+      var reads = 0;
+      fake.readWindows = () async {
+        reads++;
+        return [];
+      };
+      final manager = MultiWindowManager.forTesting(
+        fake,
+        enabled: supportsNativeFocusWindows('windows'),
+      );
+      await manager.initialize();
+      expect(await manager.createModuleWindow('/tree-state'), isNull);
+      expect(await manager.createCategoryWindow(ModuleCategory.ui), isNull);
+      expect(await manager.moduleWindows(), isEmpty);
+      await manager.manageModuleWindow('old', close: false);
+      await manager.updateThemeSelection('theme');
+      await manager.updateLocalePreference('en');
+      expect(fake.createdWindowIds, isEmpty);
+      expect(fake.shownWindowIds, isEmpty);
+      expect(reads, 0);
+    },
+  );
+
+  test(
     'module windows reuse by path and support targeted management',
     () async {
       final platform = _FakeMultiWindowPlatform();
       final manager = MultiWindowManager.forTesting(platform);
-      if (!MultiWindowManager.isSupported) return;
 
       final first = await manager.createModuleWindow(
         '/first',

@@ -11,6 +11,7 @@
   "entrypoints": [
     "stream_subscription",
     "stream_event_replay",
+    "observation_recovery",
     "isolate_basic",
     "isolate_task_manager"
   ],
@@ -20,11 +21,13 @@
   "depends": [
     "shared_learning",
     "module_registry",
-    "go_router"
+    "go_router",
+    "forge_agent_core"
   ],
   "children": [
     "stream_subscription/AI_ANALYSIS.md",
     "stream_event_replay/AI_ANALYSIS.md",
+    "observation_recovery/AI_ANALYSIS.md",
     "isolate_basic/AI_ANALYSIS.md",
     "isolate_task_manager/AI_ANALYSIS.md"
   ],

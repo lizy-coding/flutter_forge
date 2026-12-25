@@ -35,7 +35,8 @@
     "module_docs"
   ],
   "depends": [
-    "shared_learning"
+    "shared_learning",
+    "forge_agent_core"
   ],
   "children": [],
   "analysis_parent": "lib/modules/async/AI_ANALYSIS.md",

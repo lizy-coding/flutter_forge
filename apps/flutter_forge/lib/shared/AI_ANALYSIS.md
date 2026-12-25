@@ -28,6 +28,7 @@
   "depends": [
     "desktop_multi_window",
     "packages/file_picker_bridge",
+    "packages/forge_agent_core",
     "dio"
   ],
   "children": [

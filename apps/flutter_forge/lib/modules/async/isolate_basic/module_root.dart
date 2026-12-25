@@ -1,91 +1,16 @@
-import 'dart:async';
-
-// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
-import 'package:go_router/go_router.dart';
+
+import 'prime_workbench.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-  static const String _baseRoute = '/isolate-basic';
-
   @override
   Widget build(BuildContext context) {
-    return LearningScaffold(
+    return const LearningScaffold(
       title: 'Isolate 并发对比',
-      interactiveDemo: SizedBox(
-        height: 350,
-        child: SingleChildScrollView(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '本演示通过大量计算来对比使用和不使用 Isolate 的差异',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.amber),
-                  ),
-                  child: const Column(
-                    children: [
-                      Text(
-                        '测试说明:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        '1. 两个页面执行相同的计算任务(查找素数)\n'
-                        '2. 计算过程中观察动画流畅度\n'
-                        '3. 尝试点击"点击测试响应"按钮\n'
-                        '4. 尝试在蓝色区域滑动\n'
-                        '5. 对比两者UI响应差异',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 40),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                    backgroundColor: Colors.red[100],
-                  ),
-                  onPressed: () {
-                    unawaited(context.push('$_baseRoute/without-isolate'));
-                  },
-                  child: const Text('不使用 Isolate (卡顿示例)'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                    backgroundColor: Colors.green[100],
-                  ),
-                  onPressed: () {
-                    unawaited(context.push('$_baseRoute/with-isolate'));
-                  },
-                  child: const Text('使用 Isolate (流畅示例)'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      interactiveDemo: PrimeWorkbench(),
       sections: [
         LearningObjectives(
           objectives: [
@@ -125,9 +50,8 @@ class HomePage extends StatelessWidget {
           ],
         ),
         ExerciseCard(
-          task:
-              '修改 without_isolate_page.dart，尝试使用 compute 工具函数替换 Isolate.spawn，对比两种 API 的差异。',
-          hint: 'Flutter 提供了 compute() 函数作为 Isolate 的简化封装，适合一次性耗时计算。',
+          task: '保持上限不变，分别运行 1 轮和 12 轮。观察启动成本、总耗时和按钮响应的变化。',
+          hint: '先在观测回看中固定一条参照，再调整工作量。保持界面流畅和缩短总耗时是两个不同的目标。',
         ),
       ],
     );

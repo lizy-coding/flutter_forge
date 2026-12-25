@@ -25,13 +25,13 @@ python3 tool/automation.py run --platform android --device <android-id> --output
 ## 核心交互与 adapter
 
 Windows 真机报告中的开始菜单重启与原生标题栏复核使用以下显式专项，不进入默认 smoke。
-先用 `Get-AppxPackage -Name Forest.FlutterForge.LocalTest` 取得安装目录，在解锁的交互桌面执行：
+Windows 稳定单窗版本仅使用下列单窗用例。MSIX 先用 `Get-AppxPackage -Name Forest.FlutterForge.LocalTest` 取得安装目录，在解锁的交互桌面执行：
 
 ```powershell
 # WIN-01：每轮由测试者仅从开始菜单启动；脚本不通过 AppsFolder 或直接执行 EXE 兜底
-python tool/windows_ui_acceptance.py --exe '<InstallLocation>/flutter_forge.exe' --output C:/temp/forge-start-menu-01 --launch-mode manual-start-menu --cases main_with_child --iterations 10
-# WIN-02：仅运行主窗口与模块专注窗口的原生最大化/还原点击与状态对照
-python tool/automation.py run --platform windows --case windows-caption --exe '<InstallLocation>/flutter_forge.exe' --output C:/temp/forge-caption-01
+python tool/windows_ui_acceptance.py --exe '<InstallLocation>/flutter_forge.exe' --output C:/temp/forge-start-menu-01 --launch-mode manual-start-menu --cases single_window --iterations 10
+# WIN-02：验收主窗口内导航、入口关闭、计数保持、最大化/还原和 Alt+F4
+python tool/automation.py run --platform windows --case windows-single-ui --exe '<InstallLocation>/flutter_forge.exe' --output C:/temp/forge-caption-01
 ```
 
 第一条必须直接从可交互终端执行，按每轮提示操作；没有终端、已存在同路径进程或无法唯一识别新 PID 时为 BLOCKED。
@@ -39,10 +39,24 @@ python tool/automation.py run --platform windows --case windows-caption --exe '<
 它记录测试者确认的开始菜单来源、PID、每轮时间与退出结果；不是机器自动证明开始菜单点击，也不替代 AppModel 原始激活事件。
 结束时（包括失败路径）只读采集该时间段中匹配应用路径/包身份的 AppModel/TWinUI XML，保存在 `activationEvents`；禁用、无法访问或可能截断分别标记，不开启系统日志，不把“无事件”当成成功或产品失败。
 失败后不会终止测试者启动的进程，便于继续观察。应用标准输出无法附加时 `applicationLogCaptured=false`，不能据此断言应用没有日志错误。
-第二条每次原生点击重新读取 DWM 按钮边界，并用实际最大化状态确认响应；两种窗口都保存调整前/最大化/还原截图，图标可辨性继续标为 `PENDING`，必须人工核对。
+第二条每次原生点击重新读取 DWM 按钮边界，并用实际最大化状态确认响应；主窗口保存调整前/最大化/还原截图，图标可辨性继续标为 `PENDING`，必须人工核对。
 Snap、最小化、F11、跨 DPI、主题和读屏继续按测试清单各自复核，不能由该最大化/还原专项自动判为通过。
 
+### Windows 单窗口原生拦截和资源采样
+
+在 Flutter 3.50.0 Windows 开发主机执行 `python tool/automation.py run --platform windows --case windows-single-native --output C:/temp/forge-native-01`。该用例验证直接调用插件被拒绝、原生清单仍只有主窗口、模块导航正常。须重新构建原生程序，热重载不能改变 CMake 定义。使用已安装 EXE 的 UIA 复验须另行运行。记录真实构件 SHA、工作区补丁哈希、EXE 哈希、系统、驱动、缩放和构建模式。
+
+独立资源采样不启动或关闭程序。安装 `python -m pip install psutil`，在目标进程稳定后执行以下命令，替换真实 PID 与路径。采集时保持该进程存活，结束后再人工退出并核对 WER。
+
+```powershell
+python tool/windows_resource_probe.py --pid 1234 --exe "C:/path/flutter_forge.exe" --seconds 1800 --output C:/temp/forge-resources-01
+```
+
+每秒记录存活进程树，按 PID、创建时间区分实例，保留每进程工作集、累计 CPU 秒、私有内存、线程、句柄和 GDI/USER。预热 3 轮，首页静置 60 秒，30 轮进入模块、操作、返回，最后同页静置至少 60 秒，记录动作时间。summary.json 的首末各 10 个采样点中位数差只用于同状态趋势观察。缺失、不完整或进程提前退出不得判通过；CAPTURED 仅表示采样完成。GPU 显存、退出后残留和崩溃事件另查。对照同机同负载，记录完整曲线，不按单次工作集增量判泄漏。
+
 ### Windows 模块专注窗口专项（ADR 0023）
+
+以下仅针对显式支持多窗口的历史构件或后续实验构件，当前单窗口包不适用。
 
 前置条件：中文界面、解锁的 Windows 交互桌面、主窗口宽度至少 600dp、多窗口能力可用；关闭同构件的其他进程。安装 `python -m pip install -r tool/windows_acceptance_requirements.txt`。源码构建与安装包结果分别记录，不能混用版本。以下命令在仓库根目录运行，输出目录必须不存在：
 
@@ -116,7 +130,7 @@ C:/tools/trace-diagnose.exe analyze --format json --analysis-pack C:/tools/trace
 python3 tool/automation.py run --platform macos --case catalog --output /tmp/forge-catalog
 # 桌面材质专项
 python3 tool/automation.py run --platform macos --case desktop-material --output /tmp/forge-material
-# Windows 真实窗口/UIA；每个场景仅 1 轮，不隐式做压力浸泡
+# 仅限多窗口实验构件；每个场景仅 1 轮
 python3 tool/automation.py run --platform windows --case windows-lifecycle --exe <app.exe> --output <new-dir>
 # 前置条件必须由调用方确认；否则 BLOCKED，不能默默跳过
 python3 tool/automation.py run --platform windows --case windows-file --ready external-file-dialog-driver --output <new-dir>
@@ -168,9 +182,9 @@ flutter test --no-pub test/shared/learning/learning_slider_test.dart
 
 成功候选 artifact 的 `START_HERE.md` 是另一台设备的入口。手工路径只需 PowerShell；辅助路径需要 Python/UIA，不依赖 Flutter、Git、Visual Studio。`Start-SelfTest.ps1` 只是本地 Python 入口包装，不更改执行策略。
 
-`windows_self_test.py check/run/report` 校验来源、MSIX/CER/实际 EXE hash，run 默认只执行一次 observation/caption_controls/main_with_child/reopen，采集截图、日志、原始构建报告与人工结果模板，report 重新汇总 HTML/JSON/ZIP。600 秒总时限、单独的新输出目录、明确的设备声明和 PASS/FAIL/BLOCKED/待人工状态避免结果混淆。签名信任、安装、卸载和升级不自动执行。
+`windows_self_test.py check/run/report` 校验来源、MSIX/CER/实际 EXE hash，run 默认各执行一次 single_window/alt_f4_main，采集截图、日志、原始构建报告与人工结果模板，report 重新汇总 HTML/JSON/ZIP。600 秒总时限、单独的新输出目录、明确的设备声明和 PASS/FAIL/BLOCKED/待人工状态避免结果混淆。签名信任、安装、卸载和升级不自动执行。
 
-catalog 的 `windows-self-test` 为安装包人工/辅助专项登记，按同包说明运行；`windows-self-test-tests` 为跨主机 fixture 自测，不代表 Windows 实机通过。原 UIA 入口增加 observation 显式场景，三个连续截图和最新控件查询点击用于诊断；高级默认套件与次数保持原样，由新入口显式限制基本成本。
+catalog 的 `windows-self-test` 为安装包人工/辅助专项登记，按同包说明运行；`windows-self-test-tests` 为跨主机 fixture 自测，不代表 Windows 实机通过。原 UIA 入口增加 observation 显式场景，三个连续截图和最新控件查询点击用于诊断；默认仅运行一轮单窗口与 Alt+F4。多窗口及多轮测试须显式选择。
 
 ```bash
 python3 tool/automation.py run --platform local --case windows-self-test-tests --case windows-log-tests --output /tmp/forge-self-test-tools

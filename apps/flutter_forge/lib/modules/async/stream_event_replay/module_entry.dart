@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:forge_agent_core/forge_agent_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/learning/learning_scaffold.dart';
+import '../../../shared/learning/demo_panel.dart';
 import 'replay_scenario.dart';
+import 'replay_session.dart';
 
 class StreamEventReplayEntry extends StatefulWidget {
   const StreamEventReplayEntry({super.key});
@@ -13,67 +16,33 @@ class StreamEventReplayEntry extends StatefulWidget {
 }
 
 class _StreamEventReplayEntryState extends State<StreamEventReplayEntry> {
-  // Deliver each fixture event within its button press so replay needs no clock.
-  final _events = StreamController<ReplayEvent>(sync: true);
-  final _timeline = <({ReplayEvent event, String decision})>[];
-  late final StreamSubscription<ReplayEvent> _subscription;
-  var _scenario = ReplayScenario.search;
-  int? _currentGeneration;
-  String? _latestArrival;
-  String? _currentResult;
+  final _session = ReplaySession();
 
-  @override
-  void initState() {
-    super.initState();
-    _subscription = _events.stream.listen((event) {
-      setState(() {
-        final String decision;
-        if (event.result == null) {
-          _currentGeneration = event.generation;
-          _latestArrival = null;
-          _currentResult = null;
-          decision = '更新当前${_scenario.generationLabel}';
-        } else {
-          _latestArrival = event.result;
-          if (event.generation == _currentGeneration) {
-            _currentResult = event.result;
-            decision = '接收，${_scenario.generationLabel}匹配';
-          } else {
-            decision = '丢弃，属于旧${_scenario.generationLabel}';
-          }
-        }
-        _timeline.add((event: event, decision: decision));
-      });
-    });
-  }
+  void _step() => _session.dispatch(ExperimentAction(_session.target, 'step'));
 
-  void _step() {
-    final index = _timeline.length;
-    if (index < _scenario.events.length) _events.add(_scenario.events[index]);
-  }
-
-  void _reset(ReplayScenario scenario) {
-    setState(() {
-      _scenario = scenario;
-      _currentGeneration = null;
-      _latestArrival = null;
-      _currentResult = null;
-      _timeline.clear();
-    });
-  }
+  void _reset(ReplayScenario scenario) => _session.dispatch(
+    ExperimentAction(_session.target, 'reset', {'scenario': scenario.name}),
+  );
 
   @override
   void dispose() {
-    unawaited(_subscription.cancel());
-    unawaited(_events.close());
+    unawaited(_session.close());
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: _session.events,
+    builder: (context, _) => _lesson(context),
+  );
+
+  Widget _lesson(BuildContext context) {
+    final values = _session.snapshot.observation!.values;
+    final timeline = _session.timeline;
+    final scenario = _session.scenario;
     final style = Theme.of(context).textTheme;
-    final step = _timeline.length;
-    final finished = step == _scenario.events.length;
+    final step = timeline.length;
+    final finished = step == scenario.events.length;
     return LearningScaffold(
       title: 'Stream 进阶：异步状态与迟到事件',
       interactiveDemo: Column(
@@ -86,7 +55,7 @@ class _StreamEventReplayEntryState extends State<StreamEventReplayEntry> {
               for (final scenario in ReplayScenario.values)
                 ChoiceChip(
                   label: Text(scenario.title),
-                  selected: scenario == _scenario,
+                  selected: scenario == _session.scenario,
                   onSelected: (selected) {
                     if (selected) _reset(scenario);
                   },
@@ -94,7 +63,7 @@ class _StreamEventReplayEntryState extends State<StreamEventReplayEntry> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(_scenario.description),
+          Text(scenario.description),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -105,26 +74,34 @@ class _StreamEventReplayEntryState extends State<StreamEventReplayEntry> {
                 child: const Text('下一事件'),
               ),
               OutlinedButton(
-                onPressed: step == 0 ? null : () => _reset(_scenario),
+                onPressed: step == 0 ? null : () => _reset(scenario),
                 child: const Text('从头回放'),
               ),
             ],
           ),
           const SizedBox(height: 16),
           Text('当前状态', style: style.titleMedium),
-          Text('当前${_scenario.generationLabel}：${_currentGeneration ?? '未建立'}'),
-          Text('按到达顺序更新：${_latestArrival ?? '等待结果'}'),
-          Text('校验归属后更新：${_currentResult ?? '等待结果'}'),
+          Text(
+            '当前${scenario.generationLabel}：${values['generation'] ?? '未建立'}',
+          ),
+          Text('按到达顺序更新：${values['latestArrival'] ?? '等待结果'}'),
+          Text('校验归属后更新：${values['currentResult'] ?? '等待结果'}'),
+          DemoPanel(
+            port: _session,
+            button: '从头演示',
+            progress: '演示中 · 事件 $step/${scenario.events.length}',
+            hint: '从当前场景第一步开始，依次展示四个事件。手动操作即可接管。',
+          ),
           const Divider(height: 24),
           Text(
-            '事件时间线 $step/${_scenario.events.length}',
+            '事件时间线 $step/${scenario.events.length}',
             style: style.titleMedium,
           ),
-          for (final (index, row) in _timeline.indexed)
+          for (final (index, row) in timeline.indexed)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                '${index + 1}. ${row.event.source} · ${_scenario.generationLabel} '
+                '${index + 1}. ${row.event.source} · ${scenario.generationLabel} '
                 '${row.event.generation} · ${row.event.label}\n${row.decision}',
               ),
             ),
