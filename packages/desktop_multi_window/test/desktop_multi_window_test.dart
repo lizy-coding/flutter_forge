@@ -13,6 +13,53 @@ void main() {
 
   const bridge = MethodChannel('mixin.one/desktop_multi_window/channels');
   test(
+    'T2-07 previous channel owner cannot unregister its replacement or a peer',
+    () async {
+      WindowMethodChannel endpoint(String name) => WindowMethodChannel(name);
+      final first = endpoint('windowA');
+      final replacement = endpoint('windowA');
+      final peer = endpoint('windowB');
+      final unregistered = <String>[];
+      messenger.setMockMethodCallHandler(bridge, (call) async {
+        if (call.method == 'unregisterMethodHandler') {
+          unregistered.add(call.arguments['channel'] as String);
+        }
+        return null;
+      });
+      Future<Object?> probe(String name) async {
+        Object? reply;
+        await messenger.handlePlatformMessage(
+          bridge.name,
+          bridge.codec.encodeMethodCall(
+            MethodCall('methodCall', {'channel': name, 'method': 'probe'}),
+          ),
+          (bytes) {
+            try {
+              reply = bridge.codec.decodeEnvelope(bytes!);
+            } on PlatformException catch (error) {
+              reply = error.code;
+            }
+          },
+        );
+        return reply;
+      }
+
+      await first.setMethodCallHandler((_) async => 'old');
+      await peer.setMethodCallHandler((_) async => 'peer');
+      expect(await probe('windowA'), 'old');
+      await replacement.setMethodCallHandler((_) async => 'new');
+      await first.setMethodCallHandler(null);
+      final active = await probe('windowA');
+      final other = await probe('windowB');
+      await replacement.setMethodCallHandler(null);
+      await peer.setMethodCallHandler(null);
+      expect(active, 'new');
+      expect(other, 'peer');
+      expect(await probe('windowA'), 'NO_HANDLER');
+      expect(unregistered, ['windowA', 'windowB']);
+    },
+  );
+  test(
     'unregister detaches immediately even when the native engine disappears',
     () async {
       const target = WindowMethodChannel('closing-engine');

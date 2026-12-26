@@ -25,11 +25,16 @@ void main() {
         .setMockMethodCallHandler(DesktopWindowHost.channel, null);
   });
 
-  Future<void> pumpHost(WidgetTester tester, {String title = 'A'}) async {
+  Future<void> pumpHost(
+    WidgetTester tester, {
+    String title = 'A',
+    Key? key,
+  }) async {
     await tester.pumpWidget(
       MaterialApp.router(
         routerConfig: router,
         builder: (_, child) => DesktopWindowHost(
+          key: key,
           router: router,
           modules: const [],
           themeMode: ThemeMode.light,
@@ -46,6 +51,62 @@ void main() {
 
   DesktopWindowController controller(WidgetTester tester) =>
       DesktopWindowScope.maybeOf(tester.element(find.text('content')))!;
+
+  testWidgets('T2-06 old host disposal must not unregister the next owner', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const channel = DesktopWindowHost.channel;
+    messenger.setMockMethodCallHandler(channel, (_) async => {'active': true});
+    Future<void> emit(bool fullscreen) async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(
+          MethodCall('windowState', {'fullscreen': fullscreen}),
+        ),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    await pumpHost(tester, key: const ValueKey('first'));
+    final first = controller(tester);
+    await emit(true);
+    expect(first.fullscreen, isTrue);
+    await pumpHost(tester, key: const ValueKey('second'));
+    final second = controller(tester);
+    expect(second, isNot(same(first)));
+    await emit(true);
+    expect(second.fullscreen, isTrue);
+    await emit(false);
+    expect(first.fullscreen, isTrue);
+    expect(second.fullscreen, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await emit(true);
+    expect(second.fullscreen, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'T2-06 a detached controller cannot send commands to a replacement host',
+    (tester) async {
+      var commands = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        DesktopWindowHost.channel,
+        (call) async {
+          if (call.method == 'toggleFullscreen') commands++;
+          return {'active': true};
+        },
+      );
+      await pumpHost(tester);
+      final old = controller(tester);
+      await old.perform('toggleFullscreen');
+      expect(commands, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await old.perform('toggleFullscreen');
+      expect(commands, 1);
+    },
+  );
 
   testWidgets(
     'missing plugin and platform errors retry the same configuration',

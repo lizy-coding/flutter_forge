@@ -76,7 +76,8 @@ class WindowMethodChannel {
   /// - [ChannelMode.unidirectional]: Only one engine can register, all can invoke
   /// - [ChannelMode.bidirectional]: Up to 2 engines can register, only they can invoke each other
   ///
-  /// Pass `null` as handler to remove the handler and unregister the channel.
+  /// Pass `null` on the registering instance to release its handler. A stale
+  /// instance cannot revoke a later registration with the same name.
   ///
   /// Throws [WindowChannelException] if:
   /// - Registration fails (e.g., channel limit reached)
@@ -106,14 +107,10 @@ class WindowMethodChannel {
     _initializeChannelManager();
 
     if (handler != null) {
-      // Update handler if already registered
-      if (_registeredHandlers.containsKey(name)) {
-        _registeredHandlers[name] = handler;
-        return;
-      }
-
-      // Native registration can immediately dispatch a ready probe.
-      _registeredHandlers[name] = handler;
+      final registered = _registeredHandlers.containsKey(name);
+      // A native ready probe can arrive before registration completes.
+      _registeredHandlers[name] = (owner: this, handler: handler);
+      if (registered) return;
       try {
         await _registerMethodHandler(name, mode);
       } catch (e) {
@@ -128,9 +125,8 @@ class WindowMethodChannel {
     } else {
       // Revoke the local callback before waiting for the engine. A late call
       // must not reach the old owner even if the plugin has already detached.
-      if (_registeredHandlers.remove(name) == null) {
-        return;
-      }
+      if (!identical(_registeredHandlers[name]?.owner, this)) return;
+      _registeredHandlers.remove(name);
 
       try {
         await _unregisterMethodHandler(name);
@@ -145,7 +141,8 @@ class WindowMethodChannel {
   }
 }
 
-final _registeredHandlers = <String, MethodCallHandler>{};
+final _registeredHandlers =
+    <String, ({WindowMethodChannel owner, MethodCallHandler handler})>{};
 
 const _methodChannel = MethodChannel('mixin.one/desktop_multi_window/channels');
 
@@ -163,7 +160,7 @@ void _initializeChannelManager() {
       final method = arguments['method'] as String;
       final args = arguments['arguments'];
 
-      final handler = _registeredHandlers[channelName];
+      final handler = _registeredHandlers[channelName]?.handler;
       if (handler == null) {
         throw PlatformException(
           code: 'NO_HANDLER',

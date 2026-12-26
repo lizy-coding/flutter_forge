@@ -54,7 +54,7 @@ class DesktopWindowController extends ChangeNotifier {
   }
 
   Future<void> perform(String method) async {
-    if (!ready) return;
+    if (_disposed || !ready) return;
     update(await DesktopWindowHost.channel.invokeMapMethod(method));
   }
 
@@ -107,6 +107,9 @@ class DesktopWindowHost extends StatefulWidget {
 }
 
 class _DesktopWindowHostState extends State<DesktopWindowHost> {
+  // Each engine has its own isolate. Within one isolate a keyed replacement
+  // may register before the previous State is disposed at the end of frame.
+  static DesktopWindowController? _commandOwner;
   final _controller = DesktopWindowController();
   late final _enabled = widget.platform.hostFamily == AppHostFamily.desktop;
   String? _lastConfiguration;
@@ -129,6 +132,7 @@ class _DesktopWindowHostState extends State<DesktopWindowHost> {
     super.initState();
     widget.router.routeInformationProvider.addListener(_routeChanged);
     if (_enabled) {
+      _commandOwner = _controller;
       DesktopWindowHost.channel.setMethodCallHandler(_handleCommand);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_configure());
@@ -276,7 +280,7 @@ class _DesktopWindowHostState extends State<DesktopWindowHost> {
   }
 
   Future<void> _handleCommand(MethodCall call) async {
-    if (!mounted) return;
+    if (!mounted || !identical(_commandOwner, _controller)) return;
     if (call.method == 'windowState') {
       setState(
         () => _controller.update(call.arguments as Map<dynamic, dynamic>?),
@@ -307,7 +311,10 @@ class _DesktopWindowHostState extends State<DesktopWindowHost> {
       _configurationReply?.complete();
     }
     widget.router.routeInformationProvider.removeListener(_routeChanged);
-    if (_enabled) DesktopWindowHost.channel.setMethodCallHandler(null);
+    if (identical(_commandOwner, _controller)) {
+      _commandOwner = null;
+      DesktopWindowHost.channel.setMethodCallHandler(null);
+    }
     _controller.dispose();
     super.dispose();
   }
