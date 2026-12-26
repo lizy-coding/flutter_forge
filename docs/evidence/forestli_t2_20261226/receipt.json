@@ -1,0 +1,334 @@
+{
+  "schema": "flutter_forge.stability.t2.v1",
+  "scope": "working tree only, receipt itself excluded from patch hashes",
+  "head": "dbf40076c7151865100e74e3bba9e986ca15d80d",
+  "branch": "dev",
+  "day": "2026-12-26",
+  "timezone": "Asia/Shanghai",
+  "priorEvidence": "docs/evidence/forestli_t1_20261226/receipt.json",
+  "experiments": [
+    {
+      "id": "T2-01",
+      "stage": "A",
+      "test": "apps/flutter_forge/test/modules/async/stream_subscription/stream_subscription_behavior_test.dart",
+      "line": 8,
+      "name": "cancel then resubscribe drops the queued error",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-01",
+      "stage": "A",
+      "test": "apps/flutter_forge/test/modules/async/stream_subscription/stream_subscription_behavior_test.dart",
+      "line": 27,
+      "name": "reset before listen discards buffered errors",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-01",
+      "stage": "A",
+      "test": "apps/flutter_forge/test/modules/async/stream_subscription/stream_subscription_behavior_test.dart",
+      "line": 44,
+      "name": "disposing a route during reset cannot notify after teardown",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-02",
+      "stage": "A",
+      "test": "apps/flutter_forge/test/modules/async/isolate_task_manager/task_lifecycle_test.dart",
+      "line": 11,
+      "name": "worker port cannot update a peer or rewind progress",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-03",
+      "stage": "A",
+      "test": "apps/flutter_forge/test/modules/state/local_persistence/persistence_failures_test.dart",
+      "line": 52,
+      "name": "a reopened route reads after the previous save and rejects old callbacks",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-03",
+      "stage": "A",
+      "test": "apps/flutter_forge/test/modules/state/local_persistence/persistence_failures_test.dart",
+      "line": 76,
+      "name": "a blocked store cannot delay an independent store",
+      "status": "success",
+      "failedBeforeFix": false
+    },
+    {
+      "id": "T2-04",
+      "stage": "B",
+      "test": "apps/flutter_forge/test/modules/async/observation_recovery/confirmation_test.dart",
+      "line": 8,
+      "name": "only a fresh read can confirm the same attempt after a gap",
+      "status": "success",
+      "failedBeforeFix": false
+    },
+    {
+      "id": "T2-04",
+      "stage": "B",
+      "test": "apps/flutter_forge/test/modules/async/observation_recovery/confirmation_test.dart",
+      "line": 42,
+      "name": "another instance cannot satisfy the same numbered query",
+      "status": "success",
+      "failedBeforeFix": false
+    },
+    {
+      "id": "T2-04",
+      "stage": "B",
+      "test": "apps/flutter_forge/test/modules/async/observation_recovery/confirmation_test.dart",
+      "line": 52,
+      "name": "reconnect replay keeps one submission until independent proof",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-05",
+      "stage": "B",
+      "test": "apps/flutter_forge/test/modules/ui/agent_lab/assessment_test.dart",
+      "line": 17,
+      "name": "deadline after motion does not verify, replay or advance retry",
+      "status": "success",
+      "failedBeforeFix": false
+    },
+    {
+      "id": "T2-06",
+      "stage": "C",
+      "test": "apps/flutter_forge/test/shared/desktop_window_configuration_test.dart",
+      "line": 55,
+      "name": "old host disposal must not unregister the next owner",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-06",
+      "stage": "C",
+      "test": "apps/flutter_forge/test/shared/desktop_window_configuration_test.dart",
+      "line": 90,
+      "name": "a detached controller cannot send commands to a replacement host",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-07",
+      "stage": "C",
+      "test": "packages/desktop_multi_window/test/desktop_multi_window_test.dart",
+      "line": 15,
+      "name": "previous channel owner cannot unregister its replacement or a peer",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-08",
+      "stage": "D",
+      "test": "apps/flutter_forge/test/modules/platform/system_notification/system_notification_test.dart",
+      "line": 72,
+      "name": "revoked or absent capability cannot reuse an old grant",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-08",
+      "stage": "D",
+      "test": "apps/flutter_forge/test/modules/platform/system_notification/system_notification_test.dart",
+      "line": 100,
+      "name": "failed capability probe degrades and recovers only on explicit retry",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-08",
+      "stage": "D",
+      "test": "apps/flutter_forge/test/modules/platform/system_notification/system_notification_test.dart",
+      "line": 129,
+      "name": "a throwing post has unknown delivery and never retries by itself",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-09",
+      "stage": "E",
+      "test": "apps/flutter_forge/test/modules/ui/genui_workbench/genui_workbench_test.dart",
+      "line": 81,
+      "name": "changed measurement supersedes an explanation already in flight",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-09",
+      "stage": "E",
+      "test": "apps/flutter_forge/test/modules/ui/genui_workbench/genui_workbench_test.dart",
+      "line": 127,
+      "name": "fixed replay never explains an unmeasured surface",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-09",
+      "stage": "E",
+      "test": "apps/flutter_forge/test/modules/ui/genui_workbench/genui_workbench_test.dart",
+      "line": 140,
+      "name": "an explanation cannot change the input it claims to explain",
+      "status": "success",
+      "failedBeforeFix": true
+    },
+    {
+      "id": "T2-10",
+      "stage": "E",
+      "test": "apps/flutter_forge/test/modules/ui/genui_workbench/genui_workbench_test.dart",
+      "line": 37,
+      "name": "idle timeout cancels the producer and isolates the next generation",
+      "status": "success",
+      "failedBeforeFix": true
+    }
+  ],
+  "suites": {
+    "app-full": {
+      "success": 767,
+      "skipped": 8
+    },
+    "core-full": {
+      "success": 8
+    },
+    "offline-full": {
+      "success": 8
+    },
+    "window-full": {
+      "success": 20
+    }
+  },
+  "macOS": {
+    "name": "stability-handoff",
+    "passed": 1,
+    "evidence": "Flutter Debug integration_test gestures; foreground warning",
+    "screenshots": false
+  },
+  "windowsDevice": "NOT_RUN",
+  "androidDevice": "NOT_RUN",
+  "onlineModel": "NOT_RUN",
+  "analysis": "PASS",
+  "format": "PASS",
+  "generatedDrift": 0,
+  "moduleTestsPresent": 38,
+  "node24": {
+    "passed": 33,
+    "excluded": "release CLI verifies exact clean source and rejects dirty or unrelated tag commits"
+  },
+  "automation": {
+    "passed": 18,
+    "skipped": 1
+  },
+  "stages": {
+    "A": {
+      "paths": {
+        "apps/flutter_forge/lib/AI_MODULE_INDEX.md": "5cd7fd8d71029e5c38730389255226ba9c5ad1fcb84fd5c26672260b28b58c89",
+        "apps/flutter_forge/lib/modules/async/isolate_task_manager/AI_ANALYSIS.md": "2bb501d58303602fe960c5f98458541bc9a6659ebafd6a455541f081f0a68e8d",
+        "apps/flutter_forge/lib/modules/async/isolate_task_manager/task_manager.dart": "7dc16b05f1af96f0f4c74b780a6ce56f274706c997f441312282d68f1975d9cd",
+        "apps/flutter_forge/lib/modules/async/stream_subscription/pages/stream_demo_controller.dart": "15722592c832694c9d9f6ffab87bd8102f887397eb4ebc1e577fe2d5bfeee00c",
+        "apps/flutter_forge/lib/modules/async/stream_subscription/pages/stream_demo_page.dart": "7781a28cfd1a81c2f8658fd14941ae9b922030045bb25711e48222dea6c33162",
+        "apps/flutter_forge/lib/modules/state/local_persistence/module_root.dart": "b3b8920eb9af89d94dbf2883b68f8ae45b9b5cdba5520a8771b5beda92c31da3",
+        "apps/flutter_forge/lib/modules/state/local_persistence/state/persistence_demo_controller.dart": "d8459eb858bc20e158964e94e3de31eaec6f9f4656d614f65d64952f2f7e1bd8",
+        "apps/flutter_forge/test/modules/async/isolate_task_manager/task_lifecycle_test.dart": "e7dcc8a7053d6739f6a8ba7fcc633748cf319836db67aa49cd63464c147a5df7",
+        "apps/flutter_forge/test/modules/async/stream_subscription/stream_subscription_behavior_test.dart": "45f2cd7673967e7977f4ec29912975f4a7e61fe24b6deab468e19c574bb74d54",
+        "apps/flutter_forge/test/modules/state/local_persistence/persistence_failures_test.dart": "0e7723d75dbd34b9b73f08139c6ebe9c0108e0787b8924e0b4789b0b6a53ddde"
+      },
+      "patchSha256": "2199bdb17d96373108d7240530db336c250ceab060f2e452dfd2859391f699cd",
+      "reverseCheck": true,
+      "bytes": 19316
+    },
+    "B": {
+      "paths": {
+        "apps/flutter_forge/lib/modules/async/observation_recovery/README.md": "b8d64ea7f28fa67d8cd41e0a604ab79ac2b9d49c3b9c64d642de4734db1921af",
+        "apps/flutter_forge/lib/modules/async/observation_recovery/confirmation.dart": "bd29f356c21593448f1af4e1bec4f74aa42def820653978f7cd6ece1527ed7e5",
+        "apps/flutter_forge/lib/modules/async/observation_recovery/module_entry.dart": "31b105c31e531eb2520643d6547ade36c9d8c6358f74d2909bc82dcf3657dd6e",
+        "apps/flutter_forge/test/modules/async/observation_recovery/confirmation_test.dart": "82e3bb97411b74e913f9a1dd8347c834502de902a264bdbb4f5ed9d27c35248c",
+        "apps/flutter_forge/test/modules/ui/agent_lab/assessment_test.dart": "5443253f585dbf440e048fa127fc21ae953898754f6ffb9e1c4daa9ee5613bc3"
+      },
+      "patchSha256": "0a82fdaa4afb1951db15de6ea458015353c0511d080551ade58b1369fea37103",
+      "reverseCheck": true,
+      "bytes": 16506
+    },
+    "C": {
+      "paths": {
+        "apps/flutter_forge/lib/app/desktop_window_host.dart": "00a36f4a33553f12a33afd330a7d3711413187ed32e5ea0f8987fa9ef7ff99d9",
+        "apps/flutter_forge/test/shared/desktop_window_configuration_test.dart": "5376def2bdec7f1b284a9812fc885cb800401437be78fd9891621682e37f5f6a",
+        "packages/desktop_multi_window/lib/src/window_channel.dart": "e2de353f6aa8e93363f751ccb467616971f52b41439578ce514e421c8fe41200",
+        "packages/desktop_multi_window/test/desktop_multi_window_test.dart": "0e1f2ed14e82708ee0ef6a0149c402a1236c57d9a3dc2e10a31830f8bdbc9e57"
+      },
+      "patchSha256": "aeea493c0bc72bd115253762c0bd0dac2ed7bf311571867413f18a2e8d22f8be",
+      "reverseCheck": true,
+      "bytes": 10802
+    },
+    "D": {
+      "paths": {
+        "apps/flutter_forge/lib/modules/platform/system_notification/module_entry.dart": "51a749048ccd05c357c16d87051173b4f3466b9984513d2431133ed5936081b1",
+        "apps/flutter_forge/lib/modules/platform/system_notification/notification_session.dart": "3cd94d7a60dd0cbc5a579b8aec7813ad4a93f5de7fc385a6f8e0203f784e2b98",
+        "apps/flutter_forge/test/modules/platform/system_notification/system_notification_test.dart": "ba374eff382e1027a712ecdb259b3d9bdde0620e7e58790a340480b7621ddac7"
+      },
+      "patchSha256": "4f4be6a365f173ba4acf889999492f41aa60d634da5e94df54f84266f53b0fd0",
+      "reverseCheck": true,
+      "bytes": 13017
+    },
+    "E": {
+      "paths": {
+        "apps/flutter_forge/lib/modules/ui/genui_workbench/genui_session.dart": "ff15ba220a6c00855e9017c1b03ecf3d9a9c2a88449e3ead060bc789e18540aa",
+        "apps/flutter_forge/lib/modules/ui/genui_workbench/genui_workbench_page.dart": "20c4acbbbd9b68905b45c983cafa3d5315f7ea81fcb994bdfd8454cf5242f7aa",
+        "apps/flutter_forge/lib/shared/genui/session_core.dart": "8b62f88efc4eed3261e22c578a18c2d68989cd83e7a671c266c0778778c50f69",
+        "apps/flutter_forge/test/modules/ui/genui_workbench/genui_workbench_test.dart": "8ef7c86ee841786b419ee04681d7029eb27367b1ba73dcaec9dd6d26a8d25368"
+      },
+      "patchSha256": "1836568f7b09d0266c3a921c977167abc24ab5f844ee7d6e26db45c846b2378c",
+      "reverseCheck": true,
+      "bytes": 13741
+    },
+    "F": {
+      "paths": {
+        "apps/flutter_forge/integration_test/stability_handoff_test.dart": "62207698a6e123e2cfe260a9c7fc596b5d7f0d3c3210e97f689251e9f5f19324",
+        "docs/TESTING.md": "a4bd4449b10ff2af60d31209038db36289acda0d40a2776eff03ed0801412917",
+        "docs/reports/forestli_t2_stability_20261226.md": "fcba122c52a2f3a22defc73d9467d283227b4f3e239c0058a07f8cef3e8d3f35",
+        "tool/automation_catalog.json": "683c5740abfafead89c3bc6e76607cebef56b696ac001ad3deba8f2645f14f08"
+      },
+      "patchSha256": "cb6b4b34352254249ace6225bc0bfd90c1a02b4c0116b3ec975351207c47f81a",
+      "reverseCheck": true,
+      "bytes": 13472
+    }
+  },
+  "localLogs": {
+    "A-green.log": "6fa3954bb01711f9e81cde94c3af9fa25a7273e678d7d21aae7285f49461e55d",
+    "A-red.log": "d36d299fdcfcab8260feee64e07fed756bfef20ae420b88cc8355bbaab9f029b",
+    "B-baseline.log": "dc78e8900798895272bbeea8f0661e8123e7e37d373957da0c2588e84210f98c",
+    "B-green.log": "160381a5d6f0877b1bb530ca57bf045cbf1959fdb9664b9abac79aef2fad06e0",
+    "B-reset-red.log": "c0405a0b6c886ba8dd91465372532a26823c453872c82b251f405e0848bcd5b6",
+    "C-channel-green.log": "34746dd4c5ccee27f47a45a36d3ebc61c779049bd151a5f4e228f08c4cfda6b9",
+    "C-channel-red.log": "eb477e88a7e90ea75ce9f47f131bb1ba99ad0700ad1fef7747d1405cd538c22c",
+    "C-host-green.log": "701af45ec8c2b315dfe2a521c7537383bfa24621092eb67b108bcc760c5f5d2f",
+    "C-host-red.log": "c6879d3017e236949767febcfbad8c8e5c0e227d16e289b68c2e85a4d4870c72",
+    "D-green.log": "c66a06f9095bf1f14458905fe2fd719ca1277e2091bdde1401daf6c4bc2b0879",
+    "D-red.log": "97f4ff3516c77287b3442fc35376651098708b6b69a4686834011b2167c171c8",
+    "E-green.log": "9bf617870d48ac4fa79292db6c892f2efc389c24791dfc013bcc5e76ab97733d",
+    "E-protocol-red.log": "b8fd35073ba4a29708966e237258763b8111d412a2b4a66c8d41db465a332478",
+    "E-red.log": "c86951d977a8fe719bea4a21d2da628dbb5b0ccbaeef8c89085052999c6b70e2",
+    "E-timeout-bounded-red.log": "e52c6e5bf42a42631712d1a06b0759a99738590cd9d4b4467b6e5599a98227f4",
+    "E-timeout-green.log": "5934ea53ce2598aad780019a1ea14951cfd116296ea4d1eba0f9ae046f0d0942",
+    "E-timeout-observation.log": "47b75f1d007b8a622ce56def4ab138e4dd7450c17064a612560ae92184cf9b25",
+    "E-timeout-probe.log": "e52c6e5bf42a42631712d1a06b0759a99738590cd9d4b4467b6e5599a98227f4",
+    "E-timeout-red.log": "d9f46765b0ed4ca3dd7d0dac680e83a1cde7dcd04de0c0bcbd85d613ee6f7ab8",
+    "E-timeout-verified.log": "d6f941a48547642c95abe5c7f419d6270254bfc65c641b465dd1e5f4e0edfa4a",
+    "analysis-verified.log": "b843a28a28340f897273ccf5cc8dbd97b149d480a1c846ff28b16732f580f79f",
+    "analyze-final.log": "27e70323e5f49baca266461f3a4bc9943c36feacdab9fe6fdbcd5f4bfadc9d76",
+    "analyze.log": "4c497e32e01e97c89031e40d67e286b2a66eb343cb8d07edc39d8e76d7471a6d",
+    "app-full.log": "2f324c2827e10910a5fcf837c31ddea10dfb12e70097650a65573be975e3c1f3",
+    "automation.log": "fc7af781c4afae0482217184a7e44ea54c2496efa0f1764b2ea8afb4c686028e",
+    "core-full.log": "09eed4c0b5ba03f68df479ad40116200e41f1411240815c488b31d11a6d62946",
+    "format-final.log": "88ec0eb469713a76b0dc131de64667a3f99e25c4c5861e0297add530faa29880",
+    "handoff.log": "5a33e441c06a04bcce6c8ed7cf0808a7ffd13563ffeb8c7ab25564abf4de5d34",
+    "node.log": "26ef550121e5fb431d1484a9dac4393b6f534f62538beea51b945b65131222c1",
+    "offline-full.log": "3f20852411d54fa2945cfadfaef1b35b31f05b99167d600bd9409e153a1b0c80",
+    "window-full.log": "51252218b2def626e674b53d10dc18c2b60601d334fe3323eec82a48db28d56b"
+  }
+}

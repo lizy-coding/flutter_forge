@@ -81,6 +81,13 @@
       "timeout": 300
     },
     {
+      "id": "stability-handoff",
+      "kind": "integration",
+      "platforms": ["macos"],
+      "targets": ["integration_test/stability_handoff_test.dart"],
+      "timeout": 240
+    },
+    {
       "id": "agent-lab-host",
       "kind": "integration",
       "platforms": ["macos"],

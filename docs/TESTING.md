@@ -22,16 +22,43 @@ python3 tool/automation.py run --platform android --device <android-id> --output
 
 默认 smoke 只执行一次共用流程：启动首页 → 分类 → 三棵树模块 → 返回 → 搜索/恢复 → 弹窗与列表子路由。两种确定性模块共用一次 App 挂载，不访问真实模型、外设、媒体或 GPU，不遍历全部模块。扩展目录回归保留为单独的 `catalog` 执行项。
 
+## 稳定性故障实验库
+
+从 [T2 实验矩阵](reports/forestli_t2_stability_20261226.md) 按编号选择正例与故障对照。以下命令从仓库根目录执行，使用已解析的工作区依赖。可把过滤条件换成单个编号，如 `T2-09`。
+
+```bash
+(
+  cd apps/flutter_forge
+  flutter test --no-pub --name 'T2-' \
+    test/modules/async/stream_subscription/stream_subscription_behavior_test.dart \
+    test/modules/async/isolate_task_manager/task_lifecycle_test.dart \
+    test/modules/async/observation_recovery/confirmation_test.dart \
+    test/modules/state/local_persistence/persistence_failures_test.dart \
+    test/modules/ui/agent_lab/assessment_test.dart \
+    test/shared/desktop_window_configuration_test.dart \
+    test/modules/platform/system_notification/system_notification_test.dart \
+    test/modules/ui/genui_workbench/genui_workbench_test.dart
+)
+(
+  cd packages/desktop_multi_window
+  flutter test --no-pub --name 'T2-07' test/desktop_multi_window_test.dart
+)
+```
+
+测试使用隔离的消息端口、内存存储、假平台、受控流和虚拟时钟。通知实验仅注入本地适配器。不要用系统通知或真实模型替代这些夹具。
+
 ## macOS 实验交互专项
 
 在仓库根目录使用新的输出目录，保持测试窗口可见。两项均使用 macOS Flutter 宿主和测试器手势，无需网络模型或设备。
 
 ```bash
 python3 tool/automation.py run --platform macos --case agent-lab-host --case genui-soak --output /tmp/forge-labs-01
+python3 tool/automation.py run --platform macos --case stability-handoff --output /tmp/forge-stability-01
 ```
 
 - `agent-lab-host` 从应用路由进入配送实验，执行三路对照、手动接管、运行中退出及重新进入。自动评测逐一执行六个场景与三条路径。全部符合预期时，11 项完成交付，7 项按预期受阻、不可达或在核对结果时停止。语义路径使用挂载控件的回调。缺失语义控件、超时、中断或重复样本不能判为整批通过。
 - `genui-soak` 在开启语义的宿主上做 24 轮固定协议回放，核对布局观测，并在演示中拖动滑块接管。在线生成、系统级辅助功能操作和真实硬件另行验收。
+- `stability-handoff` 复用应用路由和手势适配器。单订阅取消后重订并接收本地错误，跳至「E3 重连核对」走完八步，再切换到 GenUI 固定回放并解释紧约束。离开后验证旧端口关闭，返回 E3 时未提交任何任务。
 
 人工复核时，在「Agent 决策实验室」选择「回执丢失」，核对 A2 到 B2 仅移动一次。选择「状态过期」，应看到旧计划被拒绝，重新观察后才有下一次调用。选择「结果不符」，应在 A2 停止，预期位置为 B2。展开「执行轨迹与状态差异」，定位异常并固定一步，前后翻阅时地图和调用数不变。复制轨迹 JSON 后检查步骤、输入输出和回执。仅「按此配置重新运行」会从起点重做该轮。历史记录只在当前页面会话内保留。
 
