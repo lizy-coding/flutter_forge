@@ -4,6 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Android uses selected bytes even with a path-like display name',
+      (tester) async {
+    final picked = PickedFile(
+        path: 'cache/example.nc',
+        file: XFile.fromData(Uint8List.fromList([71, 49])));
+    expect(picked.hasLocalPath, isFalse);
+    expect(await picked.openRead(3).single, [71, 49]);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
   group('PickedFile.openRead', () {
     const limit = 1024 * 1024;
 

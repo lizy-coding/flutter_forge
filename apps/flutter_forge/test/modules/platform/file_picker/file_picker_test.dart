@@ -54,6 +54,26 @@ void main() {
     }
   });
 
+  testWidgets(
+    'document handles are not shown as local paths or missing file sizes',
+    (tester) async {
+      await _pumpModule(
+        tester,
+        FakeFilePickerService(
+          result: const PickedFile(
+            path: 'content://private/11',
+            name: 'test.nc',
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('pick-file-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('test.nc'), findsOneWidget);
+      expect(find.textContaining('content://'), findsNothing);
+      expect(find.textContaining('-1 字节'), findsNothing);
+    },
+  );
+
   testWidgets('cancelled selection renders the cancel branch', (tester) async {
     final picker = FakeFilePickerService();
     await _pumpModule(tester, picker);

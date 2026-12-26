@@ -21,6 +21,37 @@ class _PendingPicker implements FilePickerService {
 }
 
 void main() {
+  test(
+    'denial is actionable and retry cannot attach a result to a different filter',
+    () async {
+      final picker = _PendingPicker();
+      final controller = FilePickerController(filePicker: picker);
+      addTearDown(controller.dispose);
+      final denied = controller.pickFile();
+      picker.requests.single.completeError(
+        PlatformException(
+          code: 'permission_denied',
+          message: 'content://private/document',
+        ),
+      );
+      await denied;
+      expect(controller.errorMessage, contains('拒绝'));
+      expect(controller.errorMessage, isNot(contains('private')));
+      final retry = controller.pickFile();
+      controller.setFilterMode('text');
+      expect(controller.filterMode, 'gcode');
+      picker.requests.last.complete(
+        const PickedFile(path: '', name: 'sample.nc'),
+      );
+      await retry;
+      expect(controller.errorMessage, isNull);
+      expect(controller.pickedFile?.name, 'sample.nc');
+      controller.setFilterMode('text');
+      expect(controller.state, FilePickerState.idle);
+      expect(controller.pickedFile, isNull);
+    },
+  );
+
   for (final outcome in ['success', 'cancel', 'missingPlugin', 'error']) {
     test(
       'disposed picker ignores late $outcome and rejects new operations',

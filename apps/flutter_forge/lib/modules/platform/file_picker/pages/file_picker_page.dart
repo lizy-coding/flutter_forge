@@ -27,9 +27,9 @@ class FilePickerPage extends StatelessWidget {
                   ButtonSegment(value: 'text', label: Text('文本')),
                 ],
                 selected: {controller.filterMode},
-                onSelectionChanged: (selection) {
-                  controller.setFilterMode(selection.first);
-                },
+                onSelectionChanged: controller.state == FilePickerState.loading
+                    ? null
+                    : (selection) => controller.setFilterMode(selection.first),
               ),
               const SizedBox(height: 16),
             ],
@@ -109,12 +109,22 @@ class FilePickerPage extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(file.name ?? fileNameFromPath(file.path)),
-            if (!kIsWeb) ...[
+            Text(
+              file.name?.trim().isNotEmpty == true
+                  ? file.name!
+                  : file.hasLocalPath
+                  ? fileNameFromPath(file.path)
+                  : '已选择文件',
+            ),
+            if (file.hasLocalPath) ...[
               const SizedBox(height: 8),
               SelectableText(file.path),
               const SizedBox(height: 8),
               Text('大小：${fileSizeLabel(file.path)}'),
+            ] else if (!kIsWeb) ...[
+              const Text('由系统提供文件内容，无需本地路径。'),
+              if (controller.selectedBytes case final int size)
+                Text('大小：$size 字节'),
             ],
           ],
         );
