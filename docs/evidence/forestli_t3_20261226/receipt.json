@@ -1,0 +1,345 @@
+{
+  "schema": "flutter_forge.mobile_delivery.v1",
+  "day": "2026-12-26",
+  "timezone": "Asia/Shanghai",
+  "branch": "dev",
+  "head": "dbf40076c7151865100e74e3bba9e986ca15d80d",
+  "localTrackingRef": "dbf40076c7151865100e74e3bba9e986ca15d80d",
+  "remoteQueried": false,
+  "source": {
+    "baseTag": "v1.2.18",
+    "baseSha": "68490bf6362d6d8e409c3080a651574cf18728fb",
+    "aheadOfTag": 11,
+    "dirtyBuild": true,
+    "previousRound": "docs/evidence/forestli_t2_20261226/receipt.json",
+    "priorReceiptSha256": "2b208072255e750620095046be53714402f675778242e39c63a3bd9f88c836a1",
+    "priorPathsPreserved": 31,
+    "roundCodeAndTests": 25,
+    "roundReportAndReceipt": 2,
+    "report": "docs/reports/forestli_t3_mobile_20261226.md",
+    "reportSha256": "1ef8f0c031566cef74d2717b340826c2a3e34d7988f8b549b4115bd6aabda9b0",
+    "indexEmpty": true,
+    "gitWrites": false
+  },
+  "catalog": {
+    "modules": 38,
+    "categories": 6,
+    "declaredEntries": {
+      "android": 35,
+      "iOS": 26,
+      "web": 27,
+      "macOS": 37,
+      "windows": 34
+    },
+    "androidExcluded": [
+      "usb_network",
+      "network_diagnostics",
+      "usb_detector"
+    ],
+    "iosHost": false
+  },
+  "stages": {
+    "p0": {
+      "summary": "Mobile return and navigation",
+      "localPatch": "build/forestli-t3-20261226/p0.patch",
+      "dependsOn": [],
+      "paths": {
+        "apps/flutter_forge/lib/app/adaptive_app_shell.dart": "e38a54802e62aac9fc643ead7069676ca6b11a76405f6664a4d7d3bf2efe1e2e",
+        "apps/flutter_forge/lib/app/learning_home_page.dart": "b9f1e05be382c346ce037b5b2c1409398b5ffd032e8c27b2a23411a3fd3a80df",
+        "apps/flutter_forge/lib/app/module_discovery_panel.dart": "871975e56a589f4d7b539d92fe042e7f8e79532c15fc0e244a3ebb3b2693533d",
+        "apps/flutter_forge/lib/app/module_search.dart": "31c8006cab3da147e96a6315f163553ed2a7d8ee58f77738c934f44a402128ef",
+        "apps/flutter_forge/lib/app/navigation_session.dart": "3585e220f89f613024408924806b9d05093b266583e0e9dd6acf37d8a902a51b",
+        "apps/flutter_forge/test/shared/mobile_delivery_test.dart": "e53370c78031d2fcefd66260b0c71454757b283e35e1997e5488829a4b0ddbcb"
+      },
+      "patch_sha256": "798594f905f252189750d726fa019bb97788dd874bb2734159f3341f4cd6b57c",
+      "stat": "6 files changed, 303 insertions(+), 9 deletions(-)"
+    },
+    "file": {
+      "summary": "Document and picker errors",
+      "localPatch": "build/forestli-t3-20261226/file.patch",
+      "dependsOn": [],
+      "paths": {
+        "apps/flutter_forge/lib/modules/platform/file_picker/file_metadata_io.dart": "9748f0760eb6e4b46206951be02d8a68070198bb77da399dda61799f49553b8b",
+        "apps/flutter_forge/lib/modules/platform/file_picker/pages/file_picker_page.dart": "a941520e1d1933cdcb99caf0c350489f49879b480a5d669023b981adc1ec732f",
+        "apps/flutter_forge/lib/modules/platform/file_picker/state/file_picker_controller.dart": "17216b1e3dc77b060918aab82381205957d9b8dc7ccb9b8724cecd0e229b91af",
+        "apps/flutter_forge/test/modules/platform/file_picker/file_picker_lifecycle_test.dart": "c70d6c4bcf4383a02fbc101199d35cbf410a64eec8166e87a692677669a76610",
+        "apps/flutter_forge/test/modules/platform/file_picker/file_picker_test.dart": "9b917522d12443af4eb76ace39c2da24e0e218625c2ffe97cb02bc2aa40680eb",
+        "packages/file_picker_bridge/lib/src/file_picker_service.dart": "0ea386faeeb6cae73edc375aa4f6eb57dbd688ebef6b91bff19dfed5dd2e1548",
+        "packages/file_picker_bridge/test/file_picker_bridge_test.dart": "66556eba869967ef4f448c89634efd6b189f030724e2c756baecdb6d4172d2e3"
+      },
+      "patch_sha256": "17a7b9a2f4bd0e5b5c6cc537d9fd80408f812114c62d1843d78c98b64b85ad3c",
+      "stat": "7 files changed, 132 insertions(+), 14 deletions(-)"
+    },
+    "gcode": {
+      "summary": "Bounded import and preview",
+      "localPatch": "build/forestli-t3-20261226/gcode.patch",
+      "dependsOn": [
+        "file"
+      ],
+      "paths": {
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/data/bounded_gcode_reader.dart": "d2361de97a98a66a324378692d68568160cb66685ad56c9dbea766c71d41431a",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_host_page.dart": "5fb2e1630449a8ce3bc8f9d2cc337e13f25693983867ff026f307e00c4828f56",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_parser_page.dart": "9be795fa6f3b6e6040a024794a334471d312965d10a971c8ec3075f1492dc5f6",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_spatial_page.dart": "0899eb677280605e70ef9fa8b1959c90f13f867d703ec08a522d0418ae83be1a",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_topic_page.dart": "0a0c012d795e1ab5df027eb95e42f6ec877b54c4257b07cf598787dd1de16c20",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/pages/gcode_visualizer_page.dart": "5f2f1ea0e2a70b1df79aff9a927686014cc54280d2f5a5080252c89c99343f81",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/state/gcode_player_controller.dart": "23ec73cc87dfab5b14fa67a3b7aa894202a06071cde2450555053704a440de1d",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/widgets/gcode_document_viewport.dart": "557fc6e8d391e1e4ab43e90700d023a80649c71cd702815d4d7dd8374eb0104c",
+        "apps/flutter_forge/lib/modules/ui/gcode_visualizer/widgets/gcode_editor_panel.dart": "6c90dd73d14dd493627e3a9c908c272e22a28838588f676d065ac22f4e5aa871",
+        "apps/flutter_forge/test/modules/ui/gcode_visualizer/gcode_host_test.dart": "5d64ccf0ea1d695ae99d2e6227f952a6cda3bbca328c7e436f22a6182dc071c1",
+        "apps/flutter_forge/test/modules/ui/gcode_visualizer/mobile_gcode_test.dart": "52addb695ea3016bdcebff80066e3e664601f486313a55a348ec4b035f9e3bc6"
+      },
+      "patch_sha256": "561f766e37b0b63eb4b8f5622dd22ddac385005097e2a84de947324668f004dc",
+      "stat": "11 files changed, 751 insertions(+), 85 deletions(-)"
+    },
+    "p2": {
+      "summary": "Offline experiment entry",
+      "localPatch": "build/forestli-t3-20261226/p2.patch",
+      "dependsOn": [
+        "p0",
+        "T2"
+      ],
+      "paths": {
+        "apps/flutter_forge/test/shared/mobile_experiments_test.dart": "d732f73dc359346b9d1fc125c0719d5a453f32166c00660a296093f694741314"
+      },
+      "patch_sha256": "92fba448880744aaacd8b7caa1b2be1ffb0a72f32072c75af89c5b9fb9d51158",
+      "stat": "1 file changed, 127 insertions(+)"
+    }
+  },
+  "checks": {
+    "workspace": {
+      "packages/forge_agent_core": {
+        "passed": 8,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/forge_articles": {
+        "passed": 3,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "apps/flutter_forge": {
+        "passed": 784,
+        "skipped": 8,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/file_picker_bridge": {
+        "passed": 15,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/flutter_ioc_core": {
+        "passed": 22,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/desktop_multi_window": {
+        "passed": 20,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/flutter_battery": {
+        "passed": 96,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/usb_network_bridge": {
+        "passed": 3,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/forge_scene_viewer": {
+        "passed": 29,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/usb_detector_bridge": {
+        "passed": 14,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/forge_notification_bridge": {
+        "passed": 25,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/flutter_biometric": {
+        "passed": 24,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/bluetooth_system_bridge": {
+        "passed": 6,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/forge_localization": {
+        "passed": 2,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      },
+      "packages/forge_app_info": {
+        "passed": 4,
+        "skipped": 0,
+        "failed": 0,
+        "exit": 0,
+        "done": true
+      }
+    },
+    "workspacePassed": 1055,
+    "workspaceSkipped": 8,
+    "offlineRun": {
+      "conditionalPassed": 8,
+      "mobileExperimentPassed": 2
+    },
+    "focusedOverlapping": {
+      "navigationInitial": 46,
+      "navigationAndSmokeFinal": 22,
+      "picker": 13,
+      "pickerBridge": 15,
+      "gcode": 84,
+      "mobileExperiments": 2
+    },
+    "initialFullRunFailure": "smoke.core.android drawer remained open on system back",
+    "resolution": "Outer drawer consumes back before the inner category navigator. Existing smoke passed unchanged.",
+    "analysisIssues": 0,
+    "formatFiles": 1185,
+    "formatChanged": 0,
+    "generatedChecked": 83,
+    "generatedDrift": 0,
+    "agentDocsValid": 75,
+    "moduleTestsPresent": 38,
+    "node24Passed": 33,
+    "dartScaffoldPassed": true,
+    "localFakeCliPassed": 17,
+    "unmodifiedFullGateRun": false,
+    "excluded": "release CLI verifies exact clean source and rejects dirty or unrelated tag commits (creates disposable Git commits and tags)"
+  },
+  "android": {
+    "localArtifact": "build/forestli-t3-20261226/FlutterForge-1.2.18-2013-T3-arm64-debug.apk",
+    "sha256": "2e6f5897b5a6e548f35bd40b287ceba189582866a7a50ab59792867e4525919d",
+    "bytes": 120810801,
+    "gradle": "./gradlew --offline --no-daemon --console=plain -Ptarget-platform=android-arm64 -Ptarget=lib/main.dart -Psplit-per-abi=true :app:compileDebugKotlin --rerun :app:processDebugMainManifest :app:assembleDebug",
+    "kotlin": "recompiled",
+    "edition": "full",
+    "metadata": {
+      "version": 3,
+      "artifactType": {
+        "type": "APK",
+        "kind": "Directory"
+      },
+      "applicationId": "com.forge.forest",
+      "variantName": "debug",
+      "elements": [
+        {
+          "type": "ONE_OF_MANY",
+          "filters": [
+            {
+              "filterType": "ABI",
+              "value": "arm64-v8a"
+            }
+          ],
+          "attributes": [],
+          "versionCode": 2013,
+          "versionName": "1.2.18",
+          "outputFile": "app-arm64-v8a-debug.apk"
+        }
+      ],
+      "elementType": "File",
+      "minSdkVersionForDexing": 24
+    },
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": true,
+    "signature": "Verified v2 Android Debug",
+    "zipalign16K": true,
+    "zipCrc": true,
+    "permissionsComparedWithPriorDebug": 13,
+    "permissionDelta": [],
+    "internet": true,
+    "testOnlyActivities": false,
+    "gpuMetadata": true,
+    "shaderBundles": [
+      "gcode_core",
+      "flutter_scene"
+    ],
+    "previousArtifactHashesRestored": 6,
+    "flutterSourceVersion": "1.2.18+13",
+    "highestRecordedAndroidCode": 4019,
+    "eligibleForStoreUpgrade": false,
+    "storeStatusChecked": false,
+    "warnings": [
+      "Kotlin Android plugin deprecation",
+      "Gradle 10 migration"
+    ]
+  },
+  "evidenceScope": {
+    "Android": "APK inspection and simulated Flutter widget platform only",
+    "GPU": "No Impeller in tester. Real 2D failure path, touch fixture and FakeLineScene. No device frame verified.",
+    "iOS": "no application host",
+    "macOSWindowsWeb": "local tests only",
+    "physicalDevice": false,
+    "emulator": false,
+    "onlineModel": false,
+    "published": false
+  },
+  "localLogs": {
+    "build/forestli-t3-20261226/p0-red.log": "a8dacfd69e53e48e10f0693511b045c73bb520b204ebe15029981e7d5e7f2d22",
+    "build/forestli-t3-20261226/p0-replay-red.log": "9e1eae3f4da2a608f005f690d33fff98013416bba5bf85c13636fdf7123058be",
+    "build/forestli-t3-20261226/p0-switch.log": "3620ddf00fbe35823df60afc384a9c932ec18fd5baa2de41d250de2ae3f18a26",
+    "build/forestli-t3-20261226/p0.log": "3928516d4c2b9da0be7965fd8f19db1dd363c3a30a795d0f0429999ff4f0eb34",
+    "build/forestli-t3-20261226/file-red.log": "0c43c1b1d7f3bea408053afde63fa1a84859ca9697fa210d42e08dda68d10c88",
+    "build/forestli-t3-20261226/file-green.log": "913a5e26f9a52d8fe27928bde4fa2578936e736000bd64b601e0b219b99daf53",
+    "build/forestli-t3-20261226/file-bridge.log": "c4b83b2a808430f061bc402d3f69db283e19527710e51640dd95f6a181e02770",
+    "build/forestli-t3-20261226/gcode-repro.log": "9760025e09ec864086d58d9625371a256c32ae096816d53670dd6935e89e55a6",
+    "build/forestli-t3-20261226/handoff-red.log": "4deeca867b5a114e21c839107a8d36e8d2704fd8e5ed52b54119b7414874711c",
+    "build/forestli-t3-20261226/gcode.log": "7acbecf34851735ce42e8566a0d323af152928f7fc2fa5175bd0f6ef8e012130",
+    "build/forestli-t3-20261226/p2-ui.log": "1ef517c3f149f48068f50a470f59fbcc3909dd47a951af208294f373b27d03b4",
+    "build/forestli-t3-20261226/p2-offline.log": "33cf4365372abd9a455233a60bca6475a637f44253b6182770d01ead5d983ceb",
+    "build/forestli-t3-20261226/smoke.log": "b2fe16a610cc359a84c016319568119ab29cd18300478585a7a87acf8e67ee4d",
+    "build/forestli-t3-20261226/initial-workspace.json": "a72d9139cf9165cef7d51688d4b6f66581ee919deb60144b094bf270d9ce1239",
+    "build/forestli-t3-20261226/workspace.json": "48dcc29f815cf9a5427ee765982fd06b6595ff0da48ed36ede9975a3e863c170",
+    "build/forestli-t3-20261226/app-final.log": "b829db990a82664939516a5f4e083cf3079bf1470c73a32927b031d4a51fdfbd",
+    "build/forestli-t3-20261226/flutter_forge.jsonl": "b6ae16ef9827e3f5d0f69cdd176725dab61218cc6385627bb90200f6cd8a4d10",
+    "build/forestli-t3-20261226/node.log": "a0ca721ec4aae974ffabc807a0edebc5e96da6e6f26d7f561dde65c85e756713",
+    "build/forestli-t3-20261226/scaffold.log": "4d6fce6dbb0d7f28884e812c06c9607a58d1d2ae36babd5bfb041ef1f20c4e73",
+    "build/forestli-t3-20261226/bridge.log": "94169fd31965fc0bb45dcde0266499a8b361fb0ff15db047f8b2300af2f2f5ab",
+    "build/forestli-t3-20261226/generated-final.log": "5bea07ffc8c297205311ef4533a9da67554cbef26e484eacb2d0540a2eebec3a",
+    "build/forestli-t3-20261226/layout-final.log": "7f1f391ff68647c7ec529e930fecec549a7bdb476285c9affd4459e5be59bc75",
+    "build/forestli-t3-20261226/analyze-final.log": "5fb2ce47d45a43c5dbb43d69a36fa92081e7217380dbb07e61eee8bb8ee8913a",
+    "build/forestli-t3-20261226/format-final.log": "900d0aafa1898fc6053cf143d30532230ab70aab729e5e578cbc9282af17e127",
+    "build/forestli-t3-20261226/android.log": "05969df40824ffbab40dfef315ad0b12ed2e7c0c65ff0d5711360597202d3ffc",
+    "build/forestli-t3-20261226/android-compile.log": "cadccf2d5751d68a0fcf9d0e9ef1d1e3503db3606ea7c353d3e4e2c1220fd3f1",
+    "build/forestli-t3-20261226/apk-signature.log": "c30523119190a13eb07c5f89f2c18f4ed33498f981b9354439b7911fdbfb7b2d",
+    "build/forestli-t3-20261226/apk-align.log": "479e4562ec4b3224cf75bbcb52b72c38f3107ed2ddd708f12176cc8c5db16344",
+    "build/forestli-t3-20261226/apk-permissions.json": "b6f8b1d73f8fbc360c53ec3fb2b5003c6cb70d5c0461ad30421e73370be797d1"
+  }
+}
