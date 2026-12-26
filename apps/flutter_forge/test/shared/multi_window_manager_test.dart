@@ -14,6 +14,111 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  for (final stage in ['ready', 'show']) {
+    test(
+      'confirmed removal during first $stage cannot revive the window',
+      () async {
+        final platform = _FakeMultiWindowPlatform();
+        final manager = MultiWindowManager.forTesting(platform);
+        final reached = Completer<void>();
+        final resume = Completer<void>();
+        Future<void> hold(MultiWindowController _) {
+          reached.complete();
+          return resume.future;
+        }
+
+        if (stage == 'ready') {
+          platform.beforeReady = hold;
+        } else {
+          platform.beforeShow = hold;
+        }
+        final opening = manager.createModuleWindow('/x');
+        await reached.future;
+        platform.windows.clear();
+        expect(await manager.moduleWindows(), isEmpty);
+        resume.complete();
+        await expectLater(opening, throwsStateError);
+        expect(platform.closedWindowIds, isEmpty);
+        if (stage == 'ready') expect(platform.shownWindowIds, isEmpty);
+        platform.beforeReady = null;
+        platform.beforeShow = null;
+        expect(await manager.createModuleWindow('/x'), 'created-2');
+      },
+    );
+  }
+
+  test(
+    'five children exclude main, allow reuse and release on close',
+    () async {
+      final p = _FakeMultiWindowPlatform()
+        ..windows.add(
+          const MultiWindowController(
+            windowId: 'main',
+            arguments: '{"type":"main"}',
+            nativeController: null,
+          ),
+        );
+      final m = MultiWindowManager.forTesting(p);
+      for (var i = 0; i < 5; i++) {
+        await m.createModuleWindow('/$i');
+      }
+      expect(await m.createModuleWindow('/0'), 'created-1');
+      await expectLater(
+        m.createCategoryWindow(ModuleCategory.ui),
+        throwsA(isA<FocusWindowLimitReached>()),
+      );
+      expect(p.createRequests, hasLength(5));
+      await m.manageModuleWindow('created-1', close: true);
+      expect(await m.createCategoryWindow(ModuleCategory.ui), 'created-6');
+    },
+  );
+
+  test('simultaneous native creations cannot overbook five slots', () async {
+    final gate = Completer<void>();
+    final p = _FakeMultiWindowPlatform()
+      ..beforeCreateWindow = (_) => gate.future;
+    final m = MultiWindowManager.forTesting(p);
+    final requests = List.generate(6, (i) async {
+      try {
+        await m.createModuleWindow('/$i');
+        return true;
+      } on FocusWindowLimitReached {
+        return false;
+      }
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(p.createRequests, hasLength(5));
+    gate.complete();
+    expect((await Future.wait(requests)).where((ok) => ok), hasLength(5));
+  });
+
+  test(
+    'timed out native request retains capacity until late cleanup',
+    () async {
+      final p = _FakeMultiWindowPlatform();
+      final m = MultiWindowManager.forTesting(
+        p,
+        startupTimeout: const Duration(milliseconds: 30),
+      );
+      for (var i = 0; i < 4; i++) {
+        await m.createModuleWindow('/$i');
+      }
+      final gate = Completer<void>();
+      p.beforeCreateWindow = (_) => gate.future;
+      await expectLater(
+        m.createModuleWindow('/late'),
+        throwsA(isA<TimeoutException>()),
+      );
+      await expectLater(
+        m.createModuleWindow('/more'),
+        throwsA(isA<FocusWindowLimitReached>()),
+      );
+      gate.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(await m.createModuleWindow('/more'), 'created-6');
+    },
+  );
+
   test(
     'Windows rejects module and legacy creation before native calls',
     () async {
@@ -675,6 +780,103 @@ void main() {
     },
   );
 
+  test('close wins while a reuse acknowledgement is pending', () async {
+    final p = _FakeMultiWindowPlatform();
+    final m = MultiWindowManager.forTesting(p);
+    final id = (await m.createModuleWindow('/x'))!;
+    final started = Completer<void>();
+    final shown = Completer<void>();
+    p.beforeShow = (_) {
+      started.complete();
+      return shown.future;
+    };
+    final reuse = m.createModuleWindow('/x');
+    await started.future;
+    await m.manageModuleWindow(id, close: true);
+    shown.complete();
+    await expectLater(reuse, throwsStateError);
+    expect(p.createdWindowIds, [id]);
+    expect(await m.moduleWindows(), isEmpty);
+  });
+
+  test(
+    'concurrent close requests share cleanup and reopen with a fresh ID',
+    () async {
+      final p = _FakeMultiWindowPlatform();
+      final m = MultiWindowManager.forTesting(p);
+      final id = (await m.createModuleWindow('/x'))!;
+      final started = Completer<void>();
+      final done = Completer<void>();
+      p.beforeClose = () {
+        started.complete();
+        return done.future;
+      };
+      final first = m.manageModuleWindow(id, close: true);
+      final second = m.manageModuleWindow(id, close: true);
+      await started.future;
+      final next = m.createModuleWindow('/x');
+      expect(await m.moduleWindows(), isEmpty);
+      done.complete();
+      await Future.wait([first, second]);
+      expect(await next, 'created-2');
+      expect(p.closedWindowIds, [id]);
+      expect(p.shownWindowIds, [id, 'created-2']);
+    },
+  );
+
+  test(
+    'timed out close prevents stale reuse until inventory confirms exit',
+    () async {
+      final p = _FakeMultiWindowPlatform();
+      final m = MultiWindowManager.forTesting(
+        p,
+        startupTimeout: const Duration(milliseconds: 30),
+      );
+      final id = (await m.createModuleWindow('/x'))!;
+      final done = Completer<void>();
+      p.beforeClose = () => done.future;
+      await expectLater(
+        m.manageModuleWindow(id, close: true),
+        throwsA(isA<TimeoutException>()),
+      );
+      await expectLater(m.createModuleWindow('/x'), throwsStateError);
+      expect(p.shownWindowIds, [id]);
+      done.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(await m.createModuleWindow('/x'), 'created-2');
+    },
+  );
+
+  test(
+    'theme fanout isolates a silent peer and ignores stale inventories',
+    () async {
+      final p = _FakeMultiWindowPlatform()
+        ..windows.addAll([
+          _categoryWindow('silent', ModuleCategory.basic),
+          _categoryWindow('live', ModuleCategory.ui),
+        ]);
+      final m = MultiWindowManager.forTesting(
+        p,
+        startupTimeout: const Duration(milliseconds: 40),
+      );
+      final silent = Completer<void>();
+      p.beforeInvoke = (c) async {
+        if (c.windowId == 'silent') await silent.future;
+      };
+      final old = Completer<List<MultiWindowController>>();
+      p.readWindows = () => old.future;
+      final stale = m.updateThemeSelection('old');
+      p.readWindows = null;
+      final latest = m.updateThemeSelection('new');
+      old.complete(p.windows);
+      await stale;
+      await Future<void>.delayed(Duration.zero);
+      expect(p.invocations.map((v) => v.$3), ['new', 'new']);
+      await latest;
+      silent.complete();
+    },
+  );
+
   test('theme changes are sent only to category windows', () async {
     final platform = _FakeMultiWindowPlatform()
       ..windows.add(_categoryWindow('category', ModuleCategory.basic))
@@ -841,6 +1043,7 @@ MultiWindowController _categoryWindow(
 
 class _FakeMultiWindowPlatform implements MultiWindowPlatform {
   final List<MultiWindowController> windows = [];
+  Future<void> Function()? beforeClose;
   final Set<String> failShowWindowIds = {};
   final List<String> shownWindowIds = [];
   final List<String> createdWindowIds = [];
@@ -898,6 +1101,7 @@ class _FakeMultiWindowPlatform implements MultiWindowPlatform {
   Future<void> closeWindow(MultiWindowController controller) async {
     if (failClose) throw StateError('native close failed');
     closedWindowIds.add(controller.windowId);
+    await beforeClose?.call();
     windows.removeWhere((window) => window.windowId == controller.windowId);
   }
 

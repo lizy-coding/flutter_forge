@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_forge_app/app/category_window_app.dart';
+import 'package:flutter_forge_app/app/router/app_route_table.dart';
 import 'package:flutter_forge_app/app/theme/app_theme_controller.dart';
 import 'package:flutter_forge_app/app/theme/app_theme_selection.dart';
 import 'package:flutter_forge_app/app/theme/forge_theme_tokens.dart';
@@ -11,6 +12,48 @@ import 'package:go_router/go_router.dart';
 
 void main() {
   const platform = AppPlatformSnapshot(platform: AppTargetPlatform.macOS);
+
+  testWidgets(
+    'a focus window changing modules in the same category releases its old router',
+    (tester) async {
+      final theme = AppThemeController.forTesting();
+      addTearDown(theme.dispose);
+      Future<GoRouter> mount(String path) async {
+        final module = AppRouteTable.modules.singleWhere((m) => m.path == path);
+        await tester.pumpWidget(
+          CategoryWindowApp(
+            category: module.category,
+            module: module,
+            platform: platform,
+            themeController: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        return tester
+                .widget<MaterialApp>(find.byType(MaterialApp))
+                .routerConfig!
+            as GoRouter;
+      }
+
+      final previous = await mount('/stream-event-replay');
+      final current = await mount('/observation-recovery');
+      expect(
+        current.routeInformationProvider.value.uri.path,
+        '/observation-recovery',
+      );
+      expect(find.text('旧预览还能用吗？'), findsOneWidget);
+      expect(
+        () => previous.routeInformationProvider.addListener(() {}),
+        throwsAssertionError,
+      );
+      expect(await mount('/observation-recovery'), same(current));
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(
+        () => current.routeInformationProvider.addListener(() {}),
+        throwsAssertionError,
+      );
+    },
+  );
 
   testWidgets('category window responds to shared theme changes', (
     tester,

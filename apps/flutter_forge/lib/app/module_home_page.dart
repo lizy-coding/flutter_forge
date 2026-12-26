@@ -17,6 +17,14 @@ import 'navigation_policy.dart';
 
 import 'navigation_session.dart';
 
+String _windowFailure(BuildContext context, Object error, String fallback) {
+  if (error is! FocusWindowLimitReached) return fallback;
+  const limit = MultiWindowManager.maxFocusWindows;
+  return Localizations.localeOf(context).languageCode == 'zh'
+      ? '最多同时打开 $limit 个专注窗口，请先关闭一个。'
+      : 'Close a focus window first. You can open up to $limit at a time.';
+}
+
 Future<void> openModuleFocusWindow(
   BuildContext context,
   ModuleEntry module, {
@@ -30,9 +38,11 @@ Future<void> openModuleFocusWindow(
   } catch (error) {
     debugPrint('[multi-window] module open failed: $error');
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('打开模块专注窗口失败，请重试。')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_windowFailure(context, error, '打开模块专注窗口失败，请重试。')),
+        ),
+      );
     }
   }
 }
@@ -176,7 +186,15 @@ class _CategoryHeaderState extends State<_CategoryHeader> {
       debugPrint('[category-window] open failed: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(appStrings(context).openWindowFailed)),
+          SnackBar(
+            content: Text(
+              _windowFailure(
+                context,
+                error,
+                appStrings(context).openWindowFailed,
+              ),
+            ),
+          ),
         );
       }
     } finally {

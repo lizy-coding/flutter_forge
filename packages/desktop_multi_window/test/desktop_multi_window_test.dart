@@ -11,7 +11,99 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
+  const bridge = MethodChannel('mixin.one/desktop_multi_window/channels');
+  test(
+    'unregister detaches immediately even when the native engine disappears',
+    () async {
+      const target = WindowMethodChannel('closing-engine');
+      final closing = Completer<void>();
+      final finish = Completer<void>();
+      var registrations = 0;
+      var delivered = 0;
+      messenger.setMockMethodCallHandler(bridge, (call) async {
+        if (call.method == 'registerMethodHandler') registrations++;
+        if (call.method == 'unregisterMethodHandler' && !closing.isCompleted) {
+          closing.complete();
+          await finish.future;
+          throw MissingPluginException();
+        }
+        return null;
+      });
+      await target.setMethodCallHandler((_) async => ++delivered);
+      final removing = target.setMethodCallHandler(null);
+      await closing.future;
+      Object? response;
+      await messenger.handlePlatformMessage(
+        bridge.name,
+        bridge.codec.encodeMethodCall(
+          const MethodCall('methodCall', {
+            'channel': 'closing-engine',
+            'method': 'late',
+          }),
+        ),
+        (bytes) {
+          try {
+            response = bridge.codec.decodeEnvelope(bytes!);
+          } on PlatformException catch (error) {
+            response = error.code;
+          }
+        },
+      );
+      final replacement = target.setMethodCallHandler((_) async => 'new');
+      finish.complete();
+      await expectLater(removing, throwsA(isA<MissingPluginException>()));
+      await replacement;
+      await target.setMethodCallHandler(null);
+      expect(delivered, 0);
+      expect(response, 'NO_HANDLER');
+      expect(registrations, 2);
+    },
+  );
+
+  test('native ready probe can arrive before registration returns', () async {
+    const target = WindowMethodChannel('early');
+    Object? reply;
+    messenger.setMockMethodCallHandler(bridge, (call) async {
+      if (call.method == 'registerMethodHandler') {
+        await messenger.handlePlatformMessage(
+          bridge.name,
+          bridge.codec.encodeMethodCall(
+            const MethodCall('methodCall', {
+              'channel': 'early',
+              'method': 'ready',
+            }),
+          ),
+          (bytes) {
+            reply = bridge.codec.decodeEnvelope(bytes!);
+          },
+        );
+      }
+      return null;
+    });
+    await target.setMethodCallHandler((call) async => 'ready');
+    expect(reply, 'ready');
+    await target.setMethodCallHandler(null);
+  });
+
+  test('failed registration rolls back before queued replacement', () async {
+    const target = WindowMethodChannel('replacement');
+    var count = 0;
+    messenger.setMockMethodCallHandler(bridge, (call) async {
+      if (call.method == 'registerMethodHandler' && ++count == 1) {
+        throw PlatformException(code: 'CHANNEL_LIMIT_REACHED');
+      }
+      return null;
+    });
+    final failed = target.setMethodCallHandler((_) async => 0);
+    final replacement = target.setMethodCallHandler((_) async => 1);
+    await expectLater(failed, throwsA(isA<WindowChannelException>()));
+    await replacement;
+    expect(count, 2);
+    await target.setMethodCallHandler(null);
+  });
+
   tearDown(() {
+    messenger.setMockMethodCallHandler(bridge, null);
     messenger.setMockMethodCallHandler(channel, null);
     debugDefaultTargetPlatformOverride = null;
   });

@@ -8,7 +8,18 @@ import '../../module_registry/module_category.dart';
 import 'platform_support_io.dart'
     if (dart.library.js_interop) 'platform_support_web.dart';
 
+class FocusWindowLimitReached implements Exception {
+  const FocusWindowLimitReached();
+}
+
 class MultiWindowManager {
+  static const maxFocusWindows = 5;
+
+  // Inventory includes hidden and closing children. Reserve a slot before
+  // starting native creation, even if its caller later times out.
+  final _childKeys = <String, String>{};
+  final _creatingKeys = <String>{};
+
   MultiWindowManager._({MultiWindowPlatform? platform})
     : _enabled = isSupported,
       _platform = platform ?? const DesktopMultiWindowPlatform(),
@@ -32,6 +43,8 @@ class MultiWindowManager {
 
   final Map<String, String> _readyWindows = {};
   final Map<String, Future<String?>> _pendingWindows = {};
+  final _closing = <String, Future<void>>{};
+  final _uncertainClose = <String>{};
   final Set<String> _unreadyWindowIds = {};
   final Map<String, MultiWindowController> _failedStartupWindows = {};
   int _windowStateVersion = 0;
@@ -69,35 +82,55 @@ class MultiWindowManager {
     _localePreference = preference;
     _localeRevision++;
     if (!_enabled) return;
-    final snapshot = localeSnapshot;
+    final revision = _localeRevision;
+    await _broadcast(
+      localeSnapshotMethod,
+      localeSnapshot,
+      () => revision == _localeRevision,
+    );
+  }
+
+  Future<void> _broadcast(
+    String method,
+    Object payload,
+    bool Function() current,
+  ) async {
     final List<MultiWindowController> controllers;
     try {
       controllers = await _platform.getAllWindows().timeout(_startupTimeout);
     } catch (error) {
-      debugPrint('[multi-window] locale sync inventory failed: $error');
+      debugPrint('[multi-window] $method inventory failed: $error');
       return;
     }
-    for (final controller in controllers) {
-      if (parseArguments(controller.arguments).type != WindowType.main) {
+    if (!current()) return;
+    await Future.wait(
+      controllers.map((controller) async {
+        final id = controller.windowId;
+        if (_closing.containsKey(id) ||
+            _uncertainClose.contains(id) ||
+            parseArguments(controller.arguments).type == WindowType.main) {
+          return;
+        }
         try {
           await _platform
-              .invokeMethod(controller, localeSnapshotMethod, snapshot)
+              .invokeMethod(controller, method, payload)
               .timeout(_startupTimeout);
         } catch (error) {
-          debugPrint(
-            '[multi-window] locale sync skipped for ${controller.windowId}: '
-            '$error',
-          );
+          debugPrint('[multi-window] $method skipped for $id: $error');
         }
-      }
-    }
+      }),
+    );
   }
 
   /// Starts window lifecycle observation and removes stale entries.
   Future<void> initialize() async {
     if (!_enabled) return;
     _windowCloseListener ??= onWindowsChanged.listen((_) {
-      unawaited(_calibrateWindows());
+      unawaited(
+        _calibrateWindows().catchError((Object error) {
+          debugPrint('[multi-window] inventory refresh failed: $error');
+        }),
+      );
     });
     await _calibrateWindows();
   }
@@ -120,10 +153,13 @@ class MultiWindowManager {
   Future<List<MultiWindowController>> moduleWindows() async {
     if (!_enabled) return const [];
     await _calibrateWindows();
-    return (await _platform.getAllWindows()).where((controller) {
+    return (await _platform.getAllWindows().timeout(_startupTimeout)).where((
+      controller,
+    ) {
       final args = parseArguments(controller.arguments);
       final key = args.reuseKey;
       return args.type == WindowType.module &&
+          !_closing.containsKey(controller.windowId) &&
           !_pendingWindows.containsKey(key) &&
           _readyWindows[key] == controller.windowId;
     }).toList();
@@ -131,12 +167,47 @@ class MultiWindowManager {
 
   Future<void> manageModuleWindow(String id, {required bool close}) async {
     if (!_enabled) return;
-    for (final controller in await moduleWindows()) {
-      if (controller.windowId != id) continue;
-      await (close
-              ? _platform.closeWindow(controller)
-              : _platform.showWindow(controller))
-          .timeout(_startupTimeout);
+    if (close) {
+      return _closing.putIfAbsent(
+        id,
+        () => _manage(id, close: true).whenComplete(() {
+          unawaited(_closing.remove(id));
+        }),
+      );
+    }
+    await _manage(id, close: false);
+  }
+
+  Future<void> _manage(String id, {required bool close}) async {
+    await _calibrateWindows();
+    final inventory = await _platform.getAllWindows().timeout(_startupTimeout);
+    for (final c in inventory) {
+      if (c.windowId != id) continue;
+      final args = parseArguments(c.arguments);
+      final key = args.reuseKey;
+      if (args.type != WindowType.module ||
+          key == null ||
+          _readyWindows[key] != id) {
+        return;
+      }
+      if (!close) {
+        if (_closing.containsKey(id) ||
+            _uncertainClose.contains(id) ||
+            _pendingWindows.containsKey(key)) {
+          return;
+        }
+        await _platform.showWindow(c).timeout(_startupTimeout);
+        return;
+      }
+      try {
+        await _platform.closeWindow(c).timeout(_startupTimeout);
+      } on TimeoutException {
+        // A timed-out native close may still complete. Do not reuse this ID.
+        _uncertainClose.add(id);
+        rethrow;
+      }
+      _uncertainClose.remove(id);
+      if (_readyWindows[key] == id) _removeReadyWindow(key);
       return;
     }
   }
@@ -189,21 +260,28 @@ class MultiWindowManager {
     }
     await _calibrateWindows();
 
+    final closing = _closing[_readyWindows[key]];
+    if (closing != null) {
+      await closing;
+      await _calibrateWindows();
+    }
+    if (_uncertainClose.contains(_readyWindows[key])) {
+      throw StateError('Window close has not been confirmed');
+    }
+
     if (_readyWindows.containsKey(key)) {
       final existingId = _readyWindows[key]!;
-      final controllers = await _platform.getAllWindows();
+      final controllers = await _platform.getAllWindows().timeout(
+        _startupTimeout,
+      );
       for (final c in controllers) {
         if (c.windowId == existingId) {
+          if (_closing.containsKey(existingId) ||
+              _uncertainClose.contains(existingId)) {
+            throw StateError('Window is closing');
+          }
           try {
             await _platform.showWindow(c).timeout(_startupTimeout);
-            _recordDiagnostic(
-              key: key,
-              arguments: c.arguments,
-              controllerId: existingId,
-              operation: 'reuse_window',
-              stopwatch: stopwatch,
-            );
-            return existingId;
           } catch (error, stackTrace) {
             _recordDiagnostic(
               key: key,
@@ -214,6 +292,11 @@ class MultiWindowManager {
               error: error,
               stackTrace: stackTrace,
             );
+            if (_closing.containsKey(existingId) ||
+                _uncertainClose.contains(existingId) ||
+                _readyWindows[key] != existingId) {
+              rethrow;
+            }
             final liveWindowIds = (await _platform.getAllWindows().timeout(
               _startupTimeout,
             )).map((controller) => controller.windowId).toSet();
@@ -221,6 +304,20 @@ class MultiWindowManager {
             _removeReadyWindow(key);
             break;
           }
+          // A user close takes precedence over an in-flight focus request.
+          if (_closing.containsKey(existingId) ||
+              _uncertainClose.contains(existingId) ||
+              _readyWindows[key] != existingId) {
+            throw StateError('Window closed during reuse');
+          }
+          _recordDiagnostic(
+            key: key,
+            arguments: c.arguments,
+            controllerId: existingId,
+            operation: 'reuse_window',
+            stopwatch: stopwatch,
+          );
+          return existingId;
         }
       }
       _removeReadyWindow(key);
@@ -247,16 +344,34 @@ class MultiWindowManager {
     // Future.timeout cannot cancel native creation. A late result must be
     // closed, rather than becoming an orphaned hidden engine.
     var abandoned = false;
-    final creation = _platform.createWindow(config).then((controller) async {
-      if (abandoned) {
-        _unreadyWindowIds.add(controller.windowId);
-        _windowStateVersion++;
-        if (!await _closeFailedWindow(controller)) {
+    final reserved = _creatingKeys
+        .where((k) => !_childKeys.containsValue(k))
+        .length;
+    if (_creatingKeys.contains(key)) {
+      throw StateError('Native window creation still pending');
+    }
+    if (_childKeys.length + reserved >= maxFocusWindows) {
+      throw const FocusWindowLimitReached();
+    }
+    _creatingKeys.add(key);
+    Future<MultiWindowController> createReserved() async {
+      try {
+        final controller = await _platform.createWindow(config);
+        if (controller.windowId.isNotEmpty) {
+          _childKeys[controller.windowId] = key;
+          _unreadyWindowIds.add(controller.windowId);
+          _windowStateVersion++;
+        }
+        if (abandoned && !await _closeFailedWindow(controller)) {
           _failedStartupWindows[key] = controller;
         }
+        return controller;
+      } finally {
+        _creatingKeys.remove(key);
       }
-      return controller;
-    });
+    }
+
+    final creation = createReserved();
     late final MultiWindowController controller;
     try {
       controller = await creation.timeout(_startupTimeout);
@@ -268,15 +383,23 @@ class MultiWindowManager {
       throw StateError('Native window creation returned an empty identity');
     }
 
-    _unreadyWindowIds.add(controller.windowId);
-    _windowStateVersion++;
+    // An inventory update can confirm native teardown while either
+    // acknowledgement is in flight. It wins over the late acknowledgement.
+    void requireStartingWindow() {
+      if (!_unreadyWindowIds.contains(controller.windowId)) {
+        throw StateError('Window closed during startup');
+      }
+    }
 
     try {
       await _platform.waitUntilReady(controller).timeout(_startupTimeout);
+      requireStartingWindow();
       await _platform.showWindow(controller).timeout(_startupTimeout);
+      requireStartingWindow();
     } catch (error, stackTrace) {
       _removeReadyWindow(key);
-      if (!await _closeFailedWindow(controller)) {
+      if (_unreadyWindowIds.contains(controller.windowId) &&
+          !await _closeFailedWindow(controller)) {
         _failedStartupWindows[key] = controller;
       }
       _recordDiagnostic(
@@ -320,17 +443,23 @@ class MultiWindowManager {
 
   Future<void> _calibrateWindows() async {
     final version = _windowStateVersion;
-    final controllers = await _platform.getAllWindows();
+    final controllers = await _platform.getAllWindows().timeout(
+      _startupTimeout,
+    );
     // A list captured before a concurrent mutation cannot replace newer state.
     if (version != _windowStateVersion) return;
     final liveIds = controllers
         .map((controller) => controller.windowId)
         .toSet();
+    _uncertainClose.retainWhere(liveIds.contains);
     _unreadyWindowIds.retainWhere(liveIds.contains);
+    _childKeys.clear();
     final liveWindows = <String, String>{};
     for (final controller in controllers) {
       final arguments = parseArguments(controller.arguments);
       if (arguments.reuseKey case final key?) {
+        _childKeys[controller.windowId] = key;
+        if (_creatingKeys.contains(key)) continue;
         // Native inventory includes hidden windows still starting. They must
         // not be advertised as reusable until their startup barrier completes.
         if (_unreadyWindowIds.contains(controller.windowId)) continue;
@@ -388,24 +517,11 @@ class MultiWindowManager {
   Future<void> updateThemeSelection(String payload) async {
     _themeSelectionPayload = payload;
     if (!_enabled) return;
-    final controllers = await _platform.getAllWindows();
-    for (final controller in controllers) {
-      final arguments = parseArguments(controller.arguments);
-      if (arguments.type != WindowType.main) {
-        try {
-          await _platform.invokeMethod(
-            controller,
-            themeSelectionMethod,
-            payload,
-          );
-        } catch (error) {
-          debugPrint(
-            '[multi-window] theme sync skipped for ${controller.windowId}: '
-            '$error',
-          );
-        }
-      }
-    }
+    await _broadcast(
+      themeSelectionMethod,
+      payload,
+      () => payload == _themeSelectionPayload,
+    );
   }
 
   static WindowArguments parseArguments(dynamic args) {
@@ -476,6 +592,9 @@ class DesktopMultiWindowPlatform implements MultiWindowPlatform {
   Future<MultiWindowController> createWindow(
     WindowConfiguration configuration,
   ) async {
+    if (!MultiWindowManager.isSupported) {
+      throw UnsupportedError('Native focus windows disabled on this host');
+    }
     final controller = await WindowController.create(configuration);
     return MultiWindowController(
       windowId: controller.windowId,
@@ -529,7 +648,8 @@ class DesktopMultiWindowPlatform implements MultiWindowPlatform {
             .timeout(remaining);
         break;
       } on WindowChannelException catch (error) {
-        if (error.code != 'CHANNEL_UNREGISTERED' &&
+        if (error.code != 'NO_HANDLER' &&
+            error.code != 'CHANNEL_UNREGISTERED' &&
             error.code != 'CHANNEL_NOT_FOUND') {
           rethrow;
         }

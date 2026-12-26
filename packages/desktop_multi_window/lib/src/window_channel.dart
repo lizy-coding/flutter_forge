@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -81,7 +83,26 @@ class WindowMethodChannel {
   /// - Mode conflicts with existing registration
   Future<void> setMethodCallHandler(
     Future<dynamic> Function(MethodCall call)? handler,
-  ) async {
+  ) {
+    // Serialize mutations across channel objects sharing a name. Incoming
+    // method calls must never wait for the registration acknowledgement.
+    final previous = _mutations[name] ?? Future<void>.value();
+    final next = previous.then((_) => _applyHandler(handler));
+    final tail = next.then<void>((_) {}, onError: (Object _) {});
+    _mutations[name] = tail;
+    unawaited(
+      tail.then((_) {
+        if (identical(_mutations[name], tail)) {
+          unawaited(_mutations.remove(name));
+        }
+      }),
+    );
+    return next;
+  }
+
+  static final _mutations = <String, Future<void>>{};
+
+  Future<void> _applyHandler(MethodCallHandler? handler) async {
     _initializeChannelManager();
 
     if (handler != null) {
@@ -91,11 +112,13 @@ class WindowMethodChannel {
         return;
       }
 
-      // Register new handler
+      // Native registration can immediately dispatch a ready probe.
+      _registeredHandlers[name] = handler;
       try {
         await _registerMethodHandler(name, mode);
-        _registeredHandlers[name] = handler;
-      } on PlatformException catch (e) {
+      } catch (e) {
+        _registeredHandlers.remove(name);
+        if (e is! PlatformException) rethrow;
         throw WindowChannelException(
           e.code,
           e.message ?? 'Failed to register handler for channel $name',
@@ -103,17 +126,15 @@ class WindowMethodChannel {
         );
       }
     } else {
-      // Remove handler
-      if (!_registeredHandlers.containsKey(name)) {
+      // Revoke the local callback before waiting for the engine. A late call
+      // must not reach the old owner even if the plugin has already detached.
+      if (_registeredHandlers.remove(name) == null) {
         return;
       }
 
       try {
         await _unregisterMethodHandler(name);
-        _registeredHandlers.remove(name);
       } on PlatformException catch (e) {
-        // Even if unregistration fails, remove the handler locally
-        _registeredHandlers.remove(name);
         if (kDebugMode) {
           print(
             'Warning: Failed to unregister handler for channel $name: ${e.message}',
@@ -144,9 +165,9 @@ void _initializeChannelManager() {
 
       final handler = _registeredHandlers[channelName];
       if (handler == null) {
-        throw WindowChannelException(
-          'NO_HANDLER',
-          'No method call handler registered for channel $channelName',
+        throw PlatformException(
+          code: 'NO_HANDLER',
+          message: 'No method call handler registered for channel $channelName',
         );
       }
 

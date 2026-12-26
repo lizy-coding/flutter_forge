@@ -140,6 +140,8 @@ class _CategoryWindowAppState extends State<CategoryWindowApp> {
   void didUpdateWidget(CategoryWindowApp oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.category != widget.category ||
+        oldWidget.module?.path != widget.module?.path ||
+        oldWidget.mainWindowId != widget.mainWindowId ||
         oldWidget.platform.platform != widget.platform.platform) {
       final previous = _router;
       _router = _createRouter();
