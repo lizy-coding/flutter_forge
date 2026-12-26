@@ -28,6 +28,7 @@
 | 智能吸附线画板（`/adsorption-line`） | android、iOS | macOS、windows | web | — | — |
 | 下载飞入动效（`/download-animation`） | android、iOS | macOS、windows | web | — | — |
 | 字体选择器（`/font-picker`） | android、iOS | macOS、windows | web | font_file_import: 移动端（android），桌面端（macOS、windows），Web（不支持）；font_preview: 移动端（android、iOS），桌面端（macOS、windows），Web（不支持） | font_file_import: font_import_requires_native_bytes_and_file_bridge；font_preview: web_font_page_has_no_native_preview_controls |
+| Agent 决策实验室（`/agent-lab`） | android、iOS | macOS、windows | web | — | — |
 | 生成式实验工作区（`/genui-workbench`） | android、iOS | macOS、windows | web | — | — |
 | 跨项目工作流实验室（`/workflow-workbench`） | android、iOS | macOS、windows | web | — | — |
 | Shader 像素绘制与交互动效（`/shader-playground`） | android、iOS | macOS、windows | web | — | — |

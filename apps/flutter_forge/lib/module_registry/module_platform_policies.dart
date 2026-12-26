@@ -46,6 +46,7 @@ const modulePlatformPolicies = <String, ModulePlatformSupport>{
       },
     },
   ),
+  'agent_lab': ModulePlatformSupport(),
   'genui_workbench': ModulePlatformSupport(),
   'workflow_workbench': ModulePlatformSupport(),
   'shader_playground': ModulePlatformSupport(),

@@ -275,6 +275,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get moduleFontPickerSubtitle => '命名列表中直观对比不同字体族与字重样式，并通过文件选择器加载本地字体';
 
   @override
+  String get moduleAgentLabTitle => 'Agent 决策实验室';
+
+  @override
+  String get moduleAgentLabSubtitle => '在模拟配送任务中对照固定脚本、离线模型工具调用与语义按钮，单步验证并手动接管';
+
+  @override
+  String get concept80 => '工具调用';
+
+  @override
+  String get concept81 => 'Q 值迭代';
+
+  @override
+  String get concept82 => '人工接管';
+
+  @override
+  String get concept83 => '评测';
+
+  @override
   String get moduleGenuiWorkbenchTitle => '生成式实验工作区';
 
   @override

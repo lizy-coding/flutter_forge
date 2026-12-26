@@ -599,6 +599,42 @@ abstract class AppLocalizations {
   /// **'命名列表中直观对比不同字体族与字重样式，并通过文件选择器加载本地字体'**
   String get moduleFontPickerSubtitle;
 
+  /// No description provided for @moduleAgentLabTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Agent 决策实验室'**
+  String get moduleAgentLabTitle;
+
+  /// No description provided for @moduleAgentLabSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在模拟配送任务中对照固定脚本、离线模型工具调用与语义按钮，单步验证并手动接管'**
+  String get moduleAgentLabSubtitle;
+
+  /// No description provided for @concept80.
+  ///
+  /// In zh, this message translates to:
+  /// **'工具调用'**
+  String get concept80;
+
+  /// No description provided for @concept81.
+  ///
+  /// In zh, this message translates to:
+  /// **'Q 值迭代'**
+  String get concept81;
+
+  /// No description provided for @concept82.
+  ///
+  /// In zh, this message translates to:
+  /// **'人工接管'**
+  String get concept82;
+
+  /// No description provided for @concept83.
+  ///
+  /// In zh, this message translates to:
+  /// **'评测'**
+  String get concept83;
+
   /// No description provided for @moduleGenuiWorkbenchTitle.
   ///
   /// In zh, this message translates to:

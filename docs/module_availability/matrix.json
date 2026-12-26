@@ -308,6 +308,18 @@
       ]
     },
     {
+      "id": "agent_lab",
+      "title": "Agent 决策实验室",
+      "route": "/agent-lab",
+      "supported_platforms": [
+        "android",
+        "iOS",
+        "macOS",
+        "web",
+        "windows"
+      ]
+    },
+    {
       "id": "genui_workbench",
       "title": "生成式实验工作区",
       "route": "/genui-workbench",

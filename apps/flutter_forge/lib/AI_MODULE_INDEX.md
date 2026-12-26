@@ -1,7 +1,7 @@
 {
   "schema": "flutter_forge.agent_docs.module_index.v1",
   "registry": "lib/module_registry/module_manifest.dart",
-  "count": 37,
+  "count": 38,
   "modules": [
     {
       "id": "graphics_background",
@@ -638,6 +638,34 @@
         }
       },
       "analysis": "lib/modules/ui/font_picker/AI_ANALYSIS.md"
+    },
+    {
+      "id": "agent_lab",
+      "category": "ui",
+      "path": "lib/modules/ui/agent_lab",
+      "route": "/agent-lab",
+      "status": "ready",
+      "depends": [
+        "shared_learning",
+        "forge_agent_core"
+      ],
+      "platform_support": {
+        "target_platforms": [
+          "android",
+          "iOS",
+          "macOS",
+          "web",
+          "windows"
+        ],
+        "excluded_platforms": [],
+        "required_capabilities": [],
+        "unreviewed_dependencies": [],
+        "optional_capabilities": [],
+        "reasons": [],
+        "restriction": null,
+        "features": {}
+      },
+      "analysis": "lib/modules/ui/agent_lab/AI_ANALYSIS.md"
     },
     {
       "id": "genui_workbench",

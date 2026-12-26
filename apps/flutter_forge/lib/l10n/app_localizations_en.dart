@@ -298,6 +298,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compare font families and weights and load local fonts.';
 
   @override
+  String get moduleAgentLabTitle => 'Agent decision lab';
+
+  @override
+  String get moduleAgentLabSubtitle =>
+      'Compare a fixed script, local model tool calls and semantic buttons in an offline delivery task.';
+
+  @override
+  String get concept80 => 'Tool calling';
+
+  @override
+  String get concept81 => 'Q-value iteration';
+
+  @override
+  String get concept82 => 'Manual takeover';
+
+  @override
+  String get concept83 => 'Evaluation';
+
+  @override
   String get moduleGenuiWorkbenchTitle => 'Generative experiment workbench';
 
   @override

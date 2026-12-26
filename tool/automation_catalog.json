@@ -81,6 +81,13 @@
       "timeout": 300
     },
     {
+      "id": "agent-lab-host",
+      "kind": "integration",
+      "platforms": ["macos"],
+      "targets": ["integration_test/agent_lab_host_test.dart"],
+      "timeout": 300
+    },
+    {
       "id": "genui-soak",
       "kind": "integration",
       "platforms": [

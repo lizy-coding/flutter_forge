@@ -30,6 +30,7 @@ import '../modules/ui/download_animation/module_entry.dart';
 import '../modules/ui/download_animation/module_routes.dart';
 import '../modules/ui/font_picker/module_entry.dart';
 import '../modules/ui/font_picker/module_routes.dart';
+import '../modules/ui/agent_lab/module_entry.dart';
 import '../modules/ui/genui_workbench/module_entry.dart';
 import '../modules/ui/workflow_workbench/module_entry.dart';
 import '../modules/ui/shader_playground/module_entry.dart';
@@ -314,6 +315,18 @@ final List<ModuleEntry> moduleManifest = [
     platformSupport: modulePlatformPolicies['font_picker']!,
     builder: (context) => const FontPickerEntry(),
     routes: FontPickerRoutes.routes,
+  ),
+  ModuleEntry(
+    title: 'Agent 决策实验室',
+    path: '/agent-lab',
+    subtitle: '在模拟配送任务中对照固定脚本、离线模型工具调用与语义按钮，单步验证并手动接管',
+    category: ModuleCategory.ui,
+    difficulty: Difficulty.intermediate,
+    concepts: ['Agent Loop', '工具调用', 'Q 值迭代', '人工接管', '评测'],
+    estimatedMinutes: 20,
+    status: ModuleStatus.ready,
+    platformSupport: modulePlatformPolicies['agent_lab']!,
+    builder: (context) => const AgentLabEntry(),
   ),
   ModuleEntry(
     title: '生成式实验工作区',
