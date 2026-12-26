@@ -152,7 +152,7 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
                   comparison: _port.comparison,
                 ),
                 if (_session.explanationStale)
-                  const Text('参数已改变，上一条解释对应旧状态。请重新解释当前结果。'),
+                  const Text('参数或实测尺寸已改变，上一条解释对应旧状态。请重新解释当前结果。'),
                 ExpansionTile(
                   title: const Text('观察生成过程'),
                   childrenPadding: const EdgeInsets.all(12),

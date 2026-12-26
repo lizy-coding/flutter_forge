@@ -29,6 +29,7 @@ abstract class GenuiSessionCore extends ChangeNotifier {
   int _epoch = 0;
   CancelToken? _token;
   StreamIterator<Object?>? _response;
+  Timer? _idleTimer;
 
   bool get disposed => _disposed;
 
@@ -123,6 +124,22 @@ abstract class GenuiSessionCore extends ChangeNotifier {
     final token = _token = CancelToken();
     busy = true;
     error = null;
+    void resetDeadline() {
+      if (_disposed || epoch != _epoch) return;
+      _idleTimer?.cancel();
+      _idleTimer = Timer(generationTimeout, () {
+        if (_disposed || epoch != _epoch) return;
+        // Parsing may be waiting for more data. End the owning run directly,
+        // without relying on the parser to forward a transport timeout.
+        _epoch++;
+        _endRun('idle timeout');
+        final cause = TimeoutException('Generation idle timeout');
+        error = describeError(cause);
+        recordError(cause, error!);
+        notifyChanged();
+      });
+    }
+
     var applied = 0;
     var length = 0;
     try {
@@ -134,8 +151,8 @@ abstract class GenuiSessionCore extends ChangeNotifier {
       // commits, and an invalid tail leaves earlier messages in place.
       final events = source
           .generate(buildRequest(trimmed), token)
-          .timeout(generationTimeout)
           .map((chunk) {
+            resetDeadline();
             length += chunk.length;
             if (length > maxGeneratedChars) {
               throw FormatException(generatedOverflowMessage);
@@ -145,6 +162,7 @@ abstract class GenuiSessionCore extends ChangeNotifier {
           .transform(const A2uiParserTransformer());
       if (_disposed || epoch != _epoch) return;
       final response = _response = StreamIterator(events);
+      resetDeadline();
       while (await response.moveNext()) {
         if (_disposed || epoch != _epoch) return;
         final event = response.current;
@@ -174,6 +192,8 @@ abstract class GenuiSessionCore extends ChangeNotifier {
   }
 
   void _endRun([String? reason]) {
+    _idleTimer?.cancel();
+    _idleTimer = null;
     final token = _token;
     final response = _response;
     _response = null;

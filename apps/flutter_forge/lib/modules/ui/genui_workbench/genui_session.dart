@@ -136,10 +136,15 @@ class GenuiSession extends GenuiSessionCore {
     if (!width.isFinite || !height.isFinite || width <= 0 || height <= 0) {
       return;
     }
-    if (observationRevision == revision &&
-        actualWidth == width &&
-        actualHeight == height) {
-      return;
+    if (observationReady) {
+      if (actualWidth == width && actualHeight == height) return;
+      // A new layout can change the measured size with identical parameters.
+      // Keep each historical revision bound to a single observation.
+      revision++;
+      if (busy && lastPrompt == _explainPrompt) {
+        cancel();
+        error = '实测尺寸已变化，请重新解释当前结果。';
+      }
     }
     actualWidth = width;
     actualHeight = height;
@@ -230,7 +235,7 @@ class GenuiSession extends GenuiSessionCore {
   @override
   String? submitGuard(String prompt) {
     if (prompt.length > 2000) return '问题请控制在 2000 字以内。';
-    if (hasExperiment && !observationReady) {
+    if ((hasExperiment || prompt == _explainPrompt) && !observationReady) {
       return '等待当前布局观测完成后再提交。';
     }
     return null;
@@ -245,7 +250,27 @@ class GenuiSession extends GenuiSessionCore {
   );
 
   @override
-  void applyStreamMessage(a2ui.A2uiMessage message) => _apply(message);
+  void applyStreamMessage(a2ui.A2uiMessage message) {
+    if (busy && lastPrompt == _explainPrompt) {
+      _requireCurrentMeasurement();
+      if (message is! a2ui.UpdateComponentsMessage ||
+          message.components.isEmpty ||
+          message.components.any(
+            (node) =>
+                node['component'] != 'Note' ||
+                _components[node['id']]?['component'] != 'Note',
+          )) {
+        throw const FormatException('解释只能更新现有说明，不能修改实验参数或布局。');
+      }
+    }
+    _apply(message);
+  }
+
+  void _requireCurrentMeasurement() {
+    if (_sentRevision != revision || !observationReady) {
+      throw const FormatException('观测已变化，请重新解释当前结果。');
+    }
+  }
 
   @override
   int get maxGeneratedChars => 64000;
@@ -298,7 +323,10 @@ class GenuiSession extends GenuiSessionCore {
 
   @override
   void onSuccess(String prompt, int appliedMessages) {
-    if (prompt == _explainPrompt) explanationRevision = _sentRevision;
+    if (prompt == _explainPrompt) {
+      _requireCurrentMeasurement();
+      explanationRevision = _sentRevision;
+    }
   }
 
   void _apply(a2ui.A2uiMessage message) {
@@ -372,7 +400,7 @@ ${jsonEncode(catalog.items.map((item) => item.dataSchema.value).toList())}
 状态只有 /parentWidth、/requestedWidth（60–300 数字）、/tight（布尔）。
 组件使用固定状态绑定；模型不能写入实际尺寸。观测由 Flutter 提供，若为空不可虚构。
 首次 updateComponents 必须在同一消息中给出 root 及其所有子组件的定义；之后可局部更新已有组件。
-解释用 Note.text，明确依赖的 snapshot.revision。保持预览和 Observation，保留参数控件和 ExplainAction。
+收到“解释当前结果”时仅用 updateComponents 修改已有 Note.text，明确依赖的 snapshot.revision，不改参数和布局。
 已有组件与最新状态会随每轮请求提供；解释动作也会携带实际状态。超出能力时用 Note 说明可操作范围。
 首次消息示例：${jsonEncode(initialMessages())}
 ''';
