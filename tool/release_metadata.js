@@ -42,9 +42,12 @@ function releaseToolchain(value) {
   }
   return {flutter: String(value.flutter), node: String(value.node).split('.')[0]};
 }
-function installedToolchain() {
+function installedBuildInfo() {
   const flutter = JSON.parse(execFileSync('flutter', ['--version', '--machine'], {encoding: 'utf8', shell: process.platform === 'win32'}));
-  return releaseToolchain({flutter: flutter.frameworkVersion, node: process.versions.node});
+  return {
+    toolchain: releaseToolchain({flutter: flutter.frameworkVersion, node: process.versions.node}),
+    engineRevision: flutter.engineRevision || null,
+  };
 }
 function metadata(directory, context) {
   if (fs.lstatSync(directory).isSymbolicLink()) throw new Error('Release artifact directory must not be a symlink');
@@ -88,7 +91,7 @@ if (require.main === module) {
     const directory = process.argv[3];
     const policyIndex = 'docs/privacy/index.json';
     const policy_binding = fs.existsSync(policyIndex) ? JSON.parse(fs.readFileSync(policyIndex, 'utf8')).current.full : null;
-    const data = metadata(directory, {policy_binding, version, tag: tag || null, source_sha, platform: process.env.RELEASE_PLATFORM, run_id: process.env.GITHUB_RUN_ID || null, run_attempt: process.env.GITHUB_RUN_ATTEMPT || null, toolchain: installedToolchain()});
+    const data = metadata(directory, {policy_binding, version, tag: tag || null, source_sha, platform: process.env.RELEASE_PLATFORM, run_id: process.env.GITHUB_RUN_ID || null, run_attempt: process.env.GITHUB_RUN_ATTEMPT || null, ...installedBuildInfo()});
     fs.writeFileSync(path.join(directory, `RELEASE_MANIFEST-${data.platform}.json`), JSON.stringify(data, null, 2) + '\n');
     fs.writeFileSync(path.join(directory, `SHA256SUMS-${data.platform}`), data.artifacts.map((a) => `${a.sha256}  ${a.name}`).join('\n') + '\n');
   } else if (mode !== 'verify') throw new Error('Usage: node tool/release_metadata.js verify|stage [directory]');

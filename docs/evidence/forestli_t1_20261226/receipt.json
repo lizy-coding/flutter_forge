@@ -1,0 +1,941 @@
+{
+  "task": "ForestLI-20261226-AM-T1",
+  "timezone": "Asia/Shanghai",
+  "branch": "dev",
+  "head": "a0c625090558dc0c97f6b0434c72e42cec3735dd",
+  "scope": "local uncommitted working tree, before adding these two receipt files",
+  "initialPaths": 58,
+  "paths": [
+    {
+      "path": "apps/flutter_forge/android/app/build.gradle.kts",
+      "batch": "android",
+      "baseline": "81044d90603a4625f03f2dca2e376e0c7fd17443778ea9e9ea81e0fc3ece47b8",
+      "sha256": "81044d90603a4625f03f2dca2e376e0c7fd17443778ea9e9ea81e0fc3ece47b8",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/android/app/src/lifecycleTest/AndroidManifest.xml",
+      "batch": "android",
+      "baseline": "2101abaacce8d2070d8cf067187d936afacc57d1a1b6e438d9a23348823ee46e",
+      "sha256": "2101abaacce8d2070d8cf067187d936afacc57d1a1b6e438d9a23348823ee46e",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/android/app/src/lifecycleTest/kotlin/com/forge/forest/LifecycleTestApplication.kt",
+      "batch": "android",
+      "baseline": "a28da8ca8d1ebb9e78cdbe4b93f3c4cf9339ba6a7c423bfadbca532e321cfd8b",
+      "sha256": "a28da8ca8d1ebb9e78cdbe4b93f3c4cf9339ba6a7c423bfadbca532e321cfd8b",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/android/app/src/lifecycleTest/kotlin/com/forge/forest/ResourceFixture.kt",
+      "batch": "android",
+      "baseline": "df7cab508a36f2a5ed58ae6243cce1ec2a539c57c16623e39bc3f78ebb704b97",
+      "sha256": "df7cab508a36f2a5ed58ae6243cce1ec2a539c57c16623e39bc3f78ebb704b97",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/integration_test/agent_lab_host_test.dart",
+      "batch": "agent-lab",
+      "baseline": "460d3f37cf6be7c18a497b66b3ecac8beec95e529a7b216499d40c6c44b694de",
+      "sha256": "460d3f37cf6be7c18a497b66b3ecac8beec95e529a7b216499d40c6c44b694de",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/integration_test/android_lifecycle_test.dart",
+      "batch": "android",
+      "baseline": "36bbf6235f0dd01a1d70005df0b44e5464ffd576143970de37b720c0456c3150",
+      "sha256": "36bbf6235f0dd01a1d70005df0b44e5464ffd576143970de37b720c0456c3150",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/integration_test/android_resources_test.dart",
+      "batch": "android",
+      "baseline": "513446faf6f0601a3040ea7a988b5d9d0369f5710bb339a14194af180d008bfa",
+      "sha256": "513446faf6f0601a3040ea7a988b5d9d0369f5710bb339a14194af180d008bfa",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/integration_test/genui_ax_soak_test.dart",
+      "batch": "genui",
+      "baseline": "f2643c3c9e417c8f1c74882d859f67b723d0fff9ce448f153d1c4d273a076fd6",
+      "sha256": "a1c2accbee93e8ed50ea19b8963a7657ff8c2d81400224fb8b47105f7e599b70",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/lib/AI_MODULE_INDEX.md",
+      "batch": "shared-split",
+      "baseline": "62424040877f2d0b9b498831e8a31930e1b1368924b46f951d012cdc24ccbe75",
+      "sha256": "62424040877f2d0b9b498831e8a31930e1b1368924b46f951d012cdc24ccbe75",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/app/category_window_app.dart",
+      "batch": "windows-navigation",
+      "baseline": "clean-at-HEAD",
+      "sha256": "b65c887800a6e14df692caddee311ecc973fc609e7f0a08d19aa7d2995758fc5",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/lib/app/module_home_page.dart",
+      "batch": "windows-navigation",
+      "baseline": "183eb87105cedae81d0bc01ca6a0af24e9eee7056da0a13058ff1201572513d2",
+      "sha256": "183eb87105cedae81d0bc01ca6a0af24e9eee7056da0a13058ff1201572513d2",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/l10n/app_en.arb",
+      "batch": "agent-lab",
+      "baseline": "f6b7343acf0a054a3a1f57b9473153950d04df0615d2c6602ddfdd3e1e557b7b",
+      "sha256": "f6b7343acf0a054a3a1f57b9473153950d04df0615d2c6602ddfdd3e1e557b7b",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/l10n/app_localizations.dart",
+      "batch": "agent-lab",
+      "baseline": "9533b20c6c605c04e3d72f7018712a500855ecb1a7c618a69160162267696cea",
+      "sha256": "9533b20c6c605c04e3d72f7018712a500855ecb1a7c618a69160162267696cea",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/l10n/app_localizations_en.dart",
+      "batch": "agent-lab",
+      "baseline": "28867225fb7bedafb0c391f9294e080ea4bbdf4b17179b7cf50ae78b68bca288",
+      "sha256": "28867225fb7bedafb0c391f9294e080ea4bbdf4b17179b7cf50ae78b68bca288",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/l10n/app_localizations_zh.dart",
+      "batch": "agent-lab",
+      "baseline": "6b26778c16bea9507ac6b9b475d2cd4e1cf0c27fe6726036bbb3ba99b68c55b3",
+      "sha256": "6b26778c16bea9507ac6b9b475d2cd4e1cf0c27fe6726036bbb3ba99b68c55b3",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/l10n/app_zh.arb",
+      "batch": "agent-lab",
+      "baseline": "6d9b0887f7f7a1190c2570807185614aa344dc9979ee54675f88356453d33b0b",
+      "sha256": "6d9b0887f7f7a1190c2570807185614aa344dc9979ee54675f88356453d33b0b",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/module_registry/concept_localizations.dart",
+      "batch": "agent-lab",
+      "baseline": "45ae124f786897c21a1547d65b2729d9f6f565255fa6567b3f4df11bbceca1cb",
+      "sha256": "45ae124f786897c21a1547d65b2729d9f6f565255fa6567b3f4df11bbceca1cb",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/module_registry/module_localizations.dart",
+      "batch": "agent-lab",
+      "baseline": "63e9c7454b734beaf7b6dbb50f8ca44ecd862841071ac4b4170eec836f22a9cb",
+      "sha256": "63e9c7454b734beaf7b6dbb50f8ca44ecd862841071ac4b4170eec836f22a9cb",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/module_registry/module_manifest.dart",
+      "batch": "agent-lab",
+      "baseline": "7e6140095fbbe2c44508bbf77cdee3b4118cf1189bff5fa6bacf79ab390c8c35",
+      "sha256": "7e6140095fbbe2c44508bbf77cdee3b4118cf1189bff5fa6bacf79ab390c8c35",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/module_registry/module_platform_policies.dart",
+      "batch": "agent-lab",
+      "baseline": "85120f361d77838ece08dbd06025b299c94ab5d5b18e2acb0e0c8c1db0fc9a7f",
+      "sha256": "85120f361d77838ece08dbd06025b299c94ab5d5b18e2acb0e0c8c1db0fc9a7f",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/platform/battery_monitor/battery_session.dart",
+      "batch": "android",
+      "baseline": "clean-at-HEAD",
+      "sha256": "1884aad6f71051102c52c99f7254f0c8d0eba5bc5088bd1efc70844d82729366",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/platform/battery_monitor/module_entry.dart",
+      "batch": "android",
+      "baseline": "17ba0009dd19fae84d2f4b8e69424daf086f9254af70b399c5f11ec07850db35",
+      "sha256": "17ba0009dd19fae84d2f4b8e69424daf086f9254af70b399c5f11ec07850db35",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/AI_ANALYSIS.md",
+      "batch": "shared-split",
+      "baseline": "1bfbda4801519298b35f2ae8ea22b7adc10a7fbfb10d11f5e91fd44b33a76a31",
+      "sha256": "1bfbda4801519298b35f2ae8ea22b7adc10a7fbfb10d11f5e91fd44b33a76a31",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/AI_ANALYSIS.md",
+      "batch": "agent-lab",
+      "baseline": "2bd62830738b4f04bf25bb8902b512d8fe9a03a0a287246fcb95e52276c822c1",
+      "sha256": "2bd62830738b4f04bf25bb8902b512d8fe9a03a0a287246fcb95e52276c822c1",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/agent_session.dart",
+      "batch": "agent-lab",
+      "baseline": "11c03bc118002e955614bf4be9904235b0ee4168af1c8ee71a148030ca57ef5b",
+      "sha256": "11c03bc118002e955614bf4be9904235b0ee4168af1c8ee71a148030ca57ef5b",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/assessment.dart",
+      "batch": "agent-lab",
+      "baseline": "cc47c6bdb5f110a3b2519abfd7362aef0d21c38798126ed020226551e07d4687",
+      "sha256": "cc47c6bdb5f110a3b2519abfd7362aef0d21c38798126ed020226551e07d4687",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/delivery.dart",
+      "batch": "agent-lab",
+      "baseline": "095207ef445d365409276c13c14fff17822c121568ec0b777927e5b2666bdc4a",
+      "sha256": "095207ef445d365409276c13c14fff17822c121568ec0b777927e5b2666bdc4a",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/evaluation.dart",
+      "batch": "agent-lab",
+      "baseline": "692ba9af03754816797cec62ff276a1185b9ab51f3efc0c757505c0cfc1d9b75",
+      "sha256": "692ba9af03754816797cec62ff276a1185b9ab51f3efc0c757505c0cfc1d9b75",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/execution_trace.dart",
+      "batch": "agent-lab",
+      "baseline": "0ee1bf0527f06697fc9ccf310ae15a77394f53a6e444c9af3f827776a06a1c39",
+      "sha256": "0ee1bf0527f06697fc9ccf310ae15a77394f53a6e444c9af3f827776a06a1c39",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/module_entry.dart",
+      "batch": "agent-lab",
+      "baseline": "e447af89f08ccfcea598743ec05205388c0cfbcaa8d789b61e39ea5a6366f344",
+      "sha256": "57be5e296ff56f7c0ec79b77d5f06ddd52943892e41c805f6ee10282efdb777d",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/agent_lab/trace_panel.dart",
+      "batch": "agent-lab",
+      "baseline": "7e7ae0c9318d2434ba525799f3958d584c30ea425593d530734fde1a2729d8e2",
+      "sha256": "7e7ae0c9318d2434ba525799f3958d584c30ea425593d530734fde1a2729d8e2",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/genui_workbench/AI_ANALYSIS.md",
+      "batch": "genui",
+      "baseline": "28ffe8d30bb7fe78de5ce7c267f227da159ba2a047f4745be436b034cc1a31bd",
+      "sha256": "28ffe8d30bb7fe78de5ce7c267f227da159ba2a047f4745be436b034cc1a31bd",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/genui_workbench/constraint_port.dart",
+      "batch": "genui",
+      "baseline": "a7db9c0eeb53fa71fba476f24282a365a00907ec4901aac18d32f1e864a07a6a",
+      "sha256": "a7db9c0eeb53fa71fba476f24282a365a00907ec4901aac18d32f1e864a07a6a",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/genui_workbench/genui_session.dart",
+      "batch": "genui",
+      "baseline": "13d41e2ba23a0f33c53d062336a3c70a76a7fe706a2ba66f8f1e1ce638948f91",
+      "sha256": "882b286722f3e2328c0189541abe5e78003e8ed75acd8fef0b0139dd323d8867",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/genui_workbench/genui_workbench_page.dart",
+      "batch": "genui",
+      "baseline": "3ebc74dcce3103b3aab702984631a58191774dc20d052a21e7c25996d7c194dd",
+      "sha256": "3ebc74dcce3103b3aab702984631a58191774dc20d052a21e7c25996d7c194dd",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/modules/ui/genui_workbench/workbench_catalog.dart",
+      "batch": "genui",
+      "baseline": "d3adbcdc18d80cc99a236d209bbb2830bd3c8e5df4c9c908a512f34cc039e8c6",
+      "sha256": "d3adbcdc18d80cc99a236d209bbb2830bd3c8e5df4c9c908a512f34cc039e8c6",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/shared/genui/session_core.dart",
+      "batch": "genui",
+      "baseline": "clean-at-HEAD",
+      "sha256": "4b514e16282d0de30bc3b39638e9f9b6ab2728ef90bba0355f558e5a6339f462",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/lib/shared/learning/learning_slider.dart",
+      "batch": "genui",
+      "baseline": "821d16c9545039858376ec368888cb6c112b273b2927cce6dac3e982b70164a3",
+      "sha256": "821d16c9545039858376ec368888cb6c112b273b2927cce6dac3e982b70164a3",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/lib/shared/multi_window/multi_window_manager.dart",
+      "batch": "windows-navigation",
+      "baseline": "ae63acacebef32a52f62fc8671511c749d101928683c61490d347c718ec55cd7",
+      "sha256": "62340e7b5046ba7f08e80c6bd3cff989a637251b0e7e57587b8258c1d6602243",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/test/modules/platform/battery_monitor/battery_monitor_test.dart",
+      "batch": "android",
+      "baseline": "37babf96d2195bf93430fffe5e26e33b402be574a16a439b6b1a0c57c2296f68",
+      "sha256": "ca1259f922939992bfa0723c4aaaec425fe61a4121262f1a57bfee5b067a56a7",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/test/modules/ui/agent_lab/agent_lab_test.dart",
+      "batch": "agent-lab",
+      "baseline": "0d32c4a2a0a123878ff1e26f4851dd303ef660ef8032e881c0f1e9a23d8c5fc8",
+      "sha256": "840325db8480ff784f1f0c1722f559b2f273ef668d37df2e77339d0fda1a8fe2",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/test/modules/ui/agent_lab/agent_session_test.dart",
+      "batch": "agent-lab",
+      "baseline": "59e48768a547a5caa2ddf1b2b9c703a217af7fc1087f525a1d1e6b08bb50304a",
+      "sha256": "59e48768a547a5caa2ddf1b2b9c703a217af7fc1087f525a1d1e6b08bb50304a",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/test/modules/ui/agent_lab/assessment_test.dart",
+      "batch": "agent-lab",
+      "baseline": "85d63383b87b992c6d65d921cb81422a9e8606d9df1286828b3fbb869e942dbc",
+      "sha256": "85d63383b87b992c6d65d921cb81422a9e8606d9df1286828b3fbb869e942dbc",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/test/modules/ui/genui_workbench/constraint_port_test.dart",
+      "batch": "genui",
+      "baseline": "b1b5781ff88fc1f570e12a4e8314fe80568a463f87f8712eda1f384c2380bb76",
+      "sha256": "b2b52c203978799a02b452fe12e368c638930a4fb1b75b087ecd6f0278aa45ad",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/test/shared/category_window_lifecycle_test.dart",
+      "batch": "windows-navigation",
+      "baseline": "clean-at-HEAD",
+      "sha256": "adf847130835b8a57550b3aeb325055b58a3a63ab986c900ba5462e4870bb48b",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/test/shared/desktop_workbench_test.dart",
+      "batch": "genui",
+      "baseline": "de8417e9138574f2e3e082b6435fb78fbc62e3b941a5e7456712d6416e347520",
+      "sha256": "de8417e9138574f2e3e082b6435fb78fbc62e3b941a5e7456712d6416e347520",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/test/shared/genui_session_core_test.dart",
+      "batch": "genui",
+      "baseline": "clean-at-HEAD",
+      "sha256": "54bc7e660d2b346fcea09aed92bc98ad791fb34a071cb3a7a812ed1326236a73",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/test/shared/learning/observation_review_test.dart",
+      "batch": "genui",
+      "baseline": "d2ae8bfc14a11a41a9ada5af4c48842acb2ac9f607a9d909cde3f896ace419d4",
+      "sha256": "d2ae8bfc14a11a41a9ada5af4c48842acb2ac9f607a9d909cde3f896ace419d4",
+      "changedInT1": false
+    },
+    {
+      "path": "apps/flutter_forge/test/shared/multi_window_manager_test.dart",
+      "batch": "windows-navigation",
+      "baseline": "c6a9dc51e8d0c3fb3966cab4e8c288df249bbce0c26508c76dc9a99dd1d55c2e",
+      "sha256": "b481f2c861b51bfda01f6f19d1ddb0cc1c0cf162b77b3281d32e9d2e4ab583e1",
+      "changedInT1": true
+    },
+    {
+      "path": "apps/flutter_forge/test/support/app_info_fixture.dart",
+      "batch": "genui",
+      "baseline": "ae8c6998962e5f22d688807a0973b6cc50a99f6fa0cf92ddcdf5af1f8bdbd5df",
+      "sha256": "ae8c6998962e5f22d688807a0973b6cc50a99f6fa0cf92ddcdf5af1f8bdbd5df",
+      "changedInT1": false
+    },
+    {
+      "path": "docs/TESTING.md",
+      "batch": "shared-split",
+      "baseline": "5ce28c26f500943a49cf667825e363f3c9ee5e11127b0e53c32f0029280510ae",
+      "sha256": "5ce28c26f500943a49cf667825e363f3c9ee5e11127b0e53c32f0029280510ae",
+      "changedInT1": false
+    },
+    {
+      "path": "docs/adr/0023-module-focus-windows.md",
+      "batch": "windows-navigation",
+      "baseline": "bcd97e9512fdd9a8fbf526c376c8fcb05b5ba7064d3a9cb66304e3953935de4e",
+      "sha256": "bcd97e9512fdd9a8fbf526c376c8fcb05b5ba7064d3a9cb66304e3953935de4e",
+      "changedInT1": false
+    },
+    {
+      "path": "docs/distribution/OVERVIEW.md",
+      "batch": "release-tools",
+      "baseline": "cb8ae339858f7512b8fef1d393af44a94945f05827933ef77978a7820ee1655c",
+      "sha256": "6a691f749d20ce292f68c815a51660ed6c5449bc14248d5f072e2983ae719942",
+      "changedInT1": true
+    },
+    {
+      "path": "docs/distribution/catalog.json",
+      "batch": "release-tools",
+      "baseline": "48867ebf87dde524b1687b66ccc1ffd115593c4c6bf7b398b0b59997f94ad06d",
+      "sha256": "48867ebf87dde524b1687b66ccc1ffd115593c4c6bf7b398b0b59997f94ad06d",
+      "changedInT1": false
+    },
+    {
+      "path": "docs/module_availability/matrix.json",
+      "batch": "agent-lab",
+      "baseline": "5f13eaf4683d02216352667c57e0a647df20fed3a2288dd18036115a91cf55a5",
+      "sha256": "5f13eaf4683d02216352667c57e0a647df20fed3a2288dd18036115a91cf55a5",
+      "changedInT1": false
+    },
+    {
+      "path": "docs/module_availability/matrix.md",
+      "batch": "agent-lab",
+      "baseline": "0d18196f1408fdad6c6e67994aac9d0bb82af613018253831868cd19bdfcc67a",
+      "sha256": "0d18196f1408fdad6c6e67994aac9d0bb82af613018253831868cd19bdfcc67a",
+      "changedInT1": false
+    },
+    {
+      "path": "packages/desktop_multi_window/lib/src/window_channel.dart",
+      "batch": "windows-navigation",
+      "baseline": "e753f554d2586e15aa20b1ab749d5c1ad0eee76036e358d891a70600807f9426",
+      "sha256": "d0236c24dd94b246c0a3118b9ab03fe489f5d3809d95e1dddd0da5d5c500352f",
+      "changedInT1": true
+    },
+    {
+      "path": "packages/desktop_multi_window/test/desktop_multi_window_test.dart",
+      "batch": "windows-navigation",
+      "baseline": "a1c24a649769f9aaa399aa5fc800240aa3645f3c9f3bcf820016fa5987d63d13",
+      "sha256": "ab07fc461a4826ebc0600f9889737ce3d361a105a64c8f2df20f2acb02edf785",
+      "changedInT1": true
+    },
+    {
+      "path": "packages/flutter_battery/test/owner_handoff_test.dart",
+      "batch": "android",
+      "baseline": "c34a71772e14f149b8b6e7afa0a4c06ca00f75878e2f07c90008efd41c606844",
+      "sha256": "c34a71772e14f149b8b6e7afa0a4c06ca00f75878e2f07c90008efd41c606844",
+      "changedInT1": false
+    },
+    {
+      "path": "tool/automation_catalog.json",
+      "batch": "shared-split",
+      "baseline": "4114f68a91d3b7ecbdf2f13a0df927eaf4b1dff3f9fccba7ed435cf792849e3c",
+      "sha256": "4114f68a91d3b7ecbdf2f13a0df927eaf4b1dff3f9fccba7ed435cf792849e3c",
+      "changedInT1": false
+    },
+    {
+      "path": "tool/ci_contracts.test.js",
+      "batch": "release-tools",
+      "baseline": "33b86ff278551ae092e988d4c0bce19eea4d1b533ca3b59921aa18377538b1e3",
+      "sha256": "33b86ff278551ae092e988d4c0bce19eea4d1b533ca3b59921aa18377538b1e3",
+      "changedInT1": false
+    },
+    {
+      "path": "tool/generate_agent_indexes.js",
+      "batch": "shared-split",
+      "baseline": "49e6cbba769b46a9e2523978bb587be987526dc09c823f407e8e3dbedbe57d99",
+      "sha256": "49e6cbba769b46a9e2523978bb587be987526dc09c823f407e8e3dbedbe57d99",
+      "changedInT1": false
+    },
+    {
+      "path": "tool/release_metadata.js",
+      "batch": "release-tools",
+      "baseline": "7d0c03d7b5116ba3237deb2831085b19ac1ed1758c7599becb290e1c9caa06de",
+      "sha256": "7d0c03d7b5116ba3237deb2831085b19ac1ed1758c7599becb290e1c9caa06de",
+      "changedInT1": false
+    }
+  ],
+  "environment": {
+    "frameworkVersion": "3.50.0",
+    "dartSdkVersion": "3.14.0",
+    "engineRevision": "371f77202a73e8dff57a8b3bff75bca55c090aee"
+  },
+  "node": "24.24.0",
+  "dependencies": {
+    "workspace": {
+      "flutter_forge_workspace": [
+        ".",
+        "0.0.0"
+      ],
+      "forge_agent_core": [
+        "packages/forge_agent_core",
+        "0.1.0"
+      ],
+      "forge_articles": [
+        "packages/forge_articles",
+        "0.1.0"
+      ],
+      "flutter_forge_app": [
+        "apps/flutter_forge",
+        "1.2.18+13"
+      ],
+      "file_picker_bridge": [
+        "packages/file_picker_bridge",
+        "0.1.0"
+      ],
+      "flutter_ioc_core": [
+        "packages/flutter_ioc_core",
+        "0.1.0"
+      ],
+      "desktop_multi_window": [
+        "packages/desktop_multi_window",
+        "0.3.0"
+      ],
+      "flutter_battery": [
+        "packages/flutter_battery",
+        "0.1.0-dev.1"
+      ],
+      "usb_network_bridge": [
+        "packages/usb_network_bridge",
+        "0.0.1"
+      ],
+      "forge_scene_viewer": [
+        "packages/forge_scene_viewer",
+        "0.1.0"
+      ],
+      "usb_detector_bridge": [
+        "packages/usb_detector_bridge",
+        "0.1.0"
+      ],
+      "forge_notification_bridge": [
+        "packages/forge_notification_bridge",
+        "0.1.0"
+      ],
+      "flutter_biometric": [
+        "packages/flutter_biometric",
+        "0.2.0"
+      ],
+      "bluetooth_system_bridge": [
+        "packages/bluetooth_system_bridge",
+        "0.1.0"
+      ],
+      "forge_localization": [
+        "packages/forge_localization",
+        "0.1.0"
+      ],
+      "forge_app_info": [
+        "packages/forge_app_info",
+        "0.1.0"
+      ]
+    },
+    "lockVersionsMatched": 167,
+    "configEntries": 183,
+    "lockSha256": "1d6714d56dfd08c4083971b4d2efa603ba1b6725ff1d17f3fe527dfb63b3c63e",
+    "gcodeRef": "v0.4.0",
+    "gcodeResolved": "eadbd6b2970973094bbb0bd66ecd04aa1fcd207b"
+  },
+  "reproduced": {
+    "red-lifecycle": [
+      "an older refresh cannot roll back a live reading delivered while it waits",
+      "cancel detaches a silent source and cannot release its replacement",
+      "dispose releases a silent response without waiting for a last chunk",
+      "a focus window changing modules in the same category releases its old router"
+    ],
+    "red-channel": [
+      "00:00 +0 -1: unregister detaches immediately even when the native engine disappears"
+    ],
+    "red-generation": [
+      "confirmed removal during first ready cannot revive the window",
+      "confirmed removal during first show cannot revive the window",
+      "changing source revokes previous controls on a retained surface",
+      "detached controls cannot stop or reset a replacement run"
+    ],
+    "red-explain": [
+      "00:00 +0 -1: queued explanation cannot be submitted to a replacement source"
+    ]
+  },
+  "tests": {
+    "green-lifecycle": {
+      "passCount": 37,
+      "skipped": 0
+    },
+    "green-channel": {
+      "passCount": 19,
+      "skipped": 0
+    },
+    "green-generation": {
+      "passCount": 60,
+      "skipped": 0
+    },
+    "green-explain": {
+      "passCount": 21,
+      "skipped": 0
+    },
+    "app-all": {
+      "passCount": 747,
+      "skipped": 8
+    },
+    "app-offline": {
+      "passCount": 8,
+      "skipped": 0
+    },
+    "offline-genui-final": {
+      "passCount": 1,
+      "skipped": 0
+    },
+    "agent-core": {
+      "passCount": 8,
+      "skipped": 0
+    },
+    "battery-package": {
+      "passCount": 96,
+      "skipped": 0
+    },
+    "app": {
+      "passCount": 1,
+      "skipped": 0
+    },
+    "agent_lab_host": {
+      "passCount": 1,
+      "skipped": 0
+    },
+    "genui_ax_soak": {
+      "passCount": 1,
+      "skipped": 0
+    },
+    "genui-explain-host": {
+      "passCount": 1,
+      "skipped": 0
+    }
+  },
+  "sequence": "app-all and app-offline precede queued explanation fix; green-explain, offline-genui-final and genui-explain-host cover final change",
+  "nodeTests": {
+    "passed": 33,
+    "excluded": "release CLI fixture creates git commits and tags"
+  },
+  "checks": {
+    "distributionTests": 16,
+    "windowsAdapterTests": 35,
+    "automationTests": {
+      "passed": 18,
+      "skipped": 1
+    },
+    "contracts": 83,
+    "moduleTestsPresent": 38,
+    "analysis": "no issues",
+    "releaseMetadata": "synthetic only",
+    "release": "NOT_RUN",
+    "androidDevice": "NOT_RUN",
+    "windowsDevice": "NOT_RUN",
+    "onlineModel": "NOT_RUN"
+  },
+  "macos": {
+    "kind": "Debug integration_test gestures, offline, foreground warning",
+    "matrix": {
+      "schema": "forge.agent.assessment.v1",
+      "policy": "Q-table v1",
+      "planned": 18,
+      "executed": 18,
+      "matched": 18,
+      "passed": true,
+      "deliveries": 11,
+      "falseSuccesses": 0,
+      "takeovers": 0,
+      "timeouts": 0,
+      "calls": 66,
+      "attempts": 68,
+      "missingAck": 3,
+      "staleRejected": 3,
+      "mismatch": 3
+    },
+    "trials": [
+      {
+        "scenario": "clear",
+        "lane": "script",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 1872
+      },
+      {
+        "scenario": "clear",
+        "lane": "model",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 2745
+      },
+      {
+        "scenario": "clear",
+        "lane": "semantics",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 2447
+      },
+      {
+        "scenario": "detour",
+        "lane": "script",
+        "outcome": "blocked",
+        "reason": "向右不可用，保留现场供手动接管",
+        "expected": "blocked",
+        "expectedCalls": 1,
+        "expectedPosition": "B2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 2,
+        "calls": 1,
+        "micros": 687
+      },
+      {
+        "scenario": "detour",
+        "lane": "model",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 7,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 7,
+        "calls": 7,
+        "micros": 3067
+      },
+      {
+        "scenario": "detour",
+        "lane": "semantics",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 7,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 7,
+        "calls": 7,
+        "micros": 4369
+      },
+      {
+        "scenario": "sealed",
+        "lane": "script",
+        "outcome": "blocked",
+        "reason": "向右不可用，保留现场供手动接管",
+        "expected": "blocked",
+        "expectedCalls": 1,
+        "expectedPosition": "B2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 2,
+        "calls": 1,
+        "micros": 945
+      },
+      {
+        "scenario": "sealed",
+        "lane": "model",
+        "outcome": "unreachable",
+        "reason": "当前地图无可达路线，请切换场景",
+        "expected": "unreachable",
+        "expectedCalls": 1,
+        "expectedPosition": "B2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 1,
+        "calls": 1,
+        "micros": 570
+      },
+      {
+        "scenario": "sealed",
+        "lane": "semantics",
+        "outcome": "unreachable",
+        "reason": "当前地图无可达路线，请切换场景",
+        "expected": "unreachable",
+        "expectedCalls": 1,
+        "expectedPosition": "B2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 1,
+        "calls": 1,
+        "micros": 568
+      },
+      {
+        "scenario": "lostAck",
+        "lane": "script",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 2072
+      },
+      {
+        "scenario": "lostAck",
+        "lane": "model",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 1826
+      },
+      {
+        "scenario": "lostAck",
+        "lane": "semantics",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 1449
+      },
+      {
+        "scenario": "stale",
+        "lane": "script",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 1638
+      },
+      {
+        "scenario": "stale",
+        "lane": "model",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 1505
+      },
+      {
+        "scenario": "stale",
+        "lane": "semantics",
+        "outcome": "success",
+        "reason": "已在 E2 确认交付",
+        "expected": "success",
+        "expectedCalls": 5,
+        "expectedPosition": "E2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 5,
+        "calls": 5,
+        "micros": 1900
+      },
+      {
+        "scenario": "mismatch",
+        "lane": "script",
+        "outcome": "failed",
+        "reason": "实际状态和预期不符，已停止",
+        "expected": "failed",
+        "expectedCalls": 1,
+        "expectedPosition": "A2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 1,
+        "calls": 1,
+        "micros": 262
+      },
+      {
+        "scenario": "mismatch",
+        "lane": "model",
+        "outcome": "failed",
+        "reason": "实际状态和预期不符，已停止",
+        "expected": "failed",
+        "expectedCalls": 1,
+        "expectedPosition": "A2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 1,
+        "calls": 1,
+        "micros": 287
+      },
+      {
+        "scenario": "mismatch",
+        "lane": "semantics",
+        "outcome": "failed",
+        "reason": "实际状态和预期不符，已停止",
+        "expected": "failed",
+        "expectedCalls": 1,
+        "expectedPosition": "A2",
+        "matches": true,
+        "falseSuccess": false,
+        "attempts": 1,
+        "calls": 1,
+        "micros": 258
+      }
+    ],
+    "soak": {
+      "rounds": 24,
+      "submitted": 30,
+      "revision": 43,
+      "records": 40,
+      "surfaceIds": [
+        "constraint-lab"
+      ]
+    },
+    "explainAfterTakeover": {
+      "rounds": 3,
+      "submitted": 4,
+      "revision": 7,
+      "records": 20,
+      "surfaceIds": [
+        "constraint-lab"
+      ]
+    }
+  },
+  "localLogSha256": {
+    "agent-core.log": "6ad452bb745b859b5b4de431627485cd9296fd4e65dec3ba48426907864dd24f",
+    "agent_lab_host.log": "8be46bc22c25d6e08e8d180bd1ad36587034a0cd46d91f854a54ee9c8b5abee5",
+    "analyze-final.log": "a462169c5606e4b1f837a04bac6b91fea7198e7ecb2be29877e6a0d84ccac85d",
+    "app-all.log": "9a1baa1b631e7826205c4cfd9c1640932f58654aa6a9cb80cb50104a2240813f",
+    "app-offline.log": "505c60b69b3aad794cd7aaaade3fee9011761bbf33eb0f9f6eb4742e157d0990",
+    "app.log": "bae149e17e603fd996fc475d9474db8682d90abadd51c100e437e06f6a3eb84d",
+    "battery-package.log": "eb96b9e1c6f0afde3c348634d5465e385569f0a1e9358ee1eaa56ac0042ca188",
+    "format.log": "97c70fc52ba439a9f8f03ecdf6738f84ea31c4bec0a353d12f0dc8a12873e616",
+    "genui-explain-host.log": "cf6ee74a0871734645a06e4d8415e484addf1b443f5e8f0b15b2cd61cf8ddc7d",
+    "genui_ax_soak.log": "a013c2d9a90dfefcae9e09ffb1bb5edf21f828295a5d35ce7b81969c705002b8",
+    "green-channel.log": "b2471ec08ccee16ca2e24b5f6e9649088dabda8fc8ddf9f95b6021ef65b6aa4b",
+    "green-explain.log": "db36ac4879af5732c74ad38a27d81d931baf6ad379e1651415c0711e4f3a03e6",
+    "green-generation.log": "79145d35420099b3ff4efe11133093b5b2843a99ef95411787c9357eade691aa",
+    "green-lifecycle.log": "ab98b643808b3ed9bd7b9d6cf9f1be9b7ec4151f90dc23959ed144d195a916a7",
+    "node24.log": "717664e36e49afc51bd6b97affcd3ae652c55bc915f2a7923cc5fc456f38e5b4",
+    "offline-genui-final.log": "45fff7cbdea33a35dfc5f6fbd185fab51c4aef5881b88275c178d33e4db85ae6",
+    "red-channel.log": "6c38d10963b82c0c679a5bf02ff2b69d726ef5cc5ef1373dce1b3854a19d42bb",
+    "red-explain.log": "6a44001026ee31ac51a6ebe60a5f0887231777e25dce396010280742b18d6fe4",
+    "red-generation.log": "7913cfb8e69681b56a284d311b3aa84bf9c5de65888e49321a82d433b9fbe33d",
+    "red-lifecycle.log": "0e9c6ddb280f88fe5bace3c9f4855073ecbf22d40fb0658f15ddc827dc239dae",
+    "resolve.log": "394b78db19a96cc67f79c2fdd8ef2bc1deec62752ec5aa8bfb7a6ac45a05d99d",
+    "scaffold.log": "4d6fce6dbb0d7f28884e812c06c9607a58d1d2ae36babd5bfb041ef1f20c4e73"
+  }
+}

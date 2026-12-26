@@ -68,6 +68,7 @@ test('release CLI verifies exact clean source and rejects dirty or unrelated tag
   assert.throws(() => verify(), /Untracked source\/input/);
   fs.rmSync(untracked);
   const staging = path.join(dir, 'verified-release');
+  const sdk = JSON.parse(execFileSync('flutter', ['--version','--machine'], {encoding:'utf8', shell:process.platform === 'win32'}));
   const stage = (platform, directory = 'verified-release') => execFileSync(process.execPath,
     [path.join(__dirname, 'release_metadata.js'), 'stage', directory],
     {cwd:dir, env:{...env, RELEASE_PLATFORM:platform}, encoding:'utf8', stdio:'pipe'});
@@ -94,6 +95,7 @@ test('release CLI verifies exact clean source and rejects dirty or unrelated tag
     assert.throws(() => stage(platform), /Untracked source\/input/);
     fs.rmSync(extra);
     const manifest = path.join(staging, `RELEASE_MANIFEST-${platform}.json`);
+    assert.equal(JSON.parse(fs.readFileSync(manifest, 'utf8')).engineRevision, sdk.engineRevision || null);
     fs.rmSync(manifest);
     fs.symlinkSync(pubspec, manifest);
     assert.throws(() => stage(platform), /Invalid release output/);

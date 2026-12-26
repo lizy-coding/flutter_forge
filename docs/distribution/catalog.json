@@ -57,7 +57,7 @@
       "kind": "store",
       "publication_mode": "explicit_authorization",
       "policy_url": "https://lizy-coding.github.io/flutter_forge/privacy/versions/offline-2026-11-13.1.html",
-      "policy_url_verified_at": "2026-11-13T18:24:27+08:00",
+      "policy_url_verified_at": "2026-12-18T17:49:04+08:00",
       "identity_evidence": ".release/vivo/1.2.14/submission-4013-20261113/vivo-submit-success.png",
       "policy_url_policy_id": "offline-2026-11-13.1",
       "policy_url_text_sha256": "ee130056f4283f75721b5f6fc0caad28ac59b3952ecd363958314560fc71a075"
@@ -350,6 +350,31 @@
         ".release/vivo/1.2.15/submission-4016-20261113/submission-result.json"
       ],
       "note": "正式签名离线包；应用源码已提交，dirty仅为用户既有.gitignore；最终包真机补验经用户明确豁免，vivo已提交。"
+    },
+    {
+      "id": "vivo-1.2.18-4019",
+      "profile": "android-offline",
+      "version": "1.2.18",
+      "build_number": "4019",
+      "path": ".release/vivo/1.2.18/offline-4019/FlutterForge-1.2.18-4019-arm64-offline-release.apk",
+      "sha256": "d00e5f8ba9db7cbf791eafd684f37529e02d55c47e13e5068a437c9dd6770115",
+      "source_sha": "2f3c991cd2fe68d142c6ea4a5038666098f72eaf",
+      "source_dirty": false,
+      "build_mode": "release",
+      "signing": "release-certificate",
+      "certificate_sha256": "3223a7171466192ef575ab03462f5e34fb2d6c7a6b55ed34f0e87346cbc9ed46",
+      "policy": {
+        "edition": "offline",
+        "policy_id": "offline-2026-11-13.1",
+        "text_sha256": "ee130056f4283f75721b5f6fc0caad28ac59b3952ecd363958314560fc71a075",
+        "stable_path": "privacy-offline.html",
+        "version_path": "privacy/versions/offline-2026-11-13.1.html",
+        "public_url": null,
+        "url_verification": "needs_verification"
+      },
+      "source_manifest": ".release/vivo/1.2.18/offline-4019/manifest.json",
+      "acceptance_evidence": [],
+      "note": "正式签名离线包，真机覆盖安装、哈希和冷启动已核对，更新入口与新版文件导入交互待真机复测。"
     }
   ],
   "submissions": [
@@ -418,6 +443,36 @@
             ".release/vivo/1.2.15/submission-4016-20261113/submission-result.json"
           ],
           "note": "后台显示提交成功，预计1–3个工作日审核。"
+        },
+        {
+          "at": "2026-12-18T18:48:16+08:00",
+          "review": "approved",
+          "publication": "published",
+          "evidence": [
+            ".release/vivo/1.2.18/submission-4019-20261218/submission-result.json"
+          ],
+          "note": "本轮送审前，vivo 后台与 MCP 确认 4016 审核通过且已发布。"
+        }
+      ]
+    },
+    {
+      "id": "vivo-4019-20261218",
+      "channel": "vivo",
+      "artifact": "vivo-1.2.18-4019",
+      "listing_version": "4019-20261218",
+      "source_evidence": [
+        ".release/vivo/1.2.18/submission-4019-20261218/submission-result.json"
+      ],
+      "note": "G-code 导入、二维源码同步与 vivo 商店更新。全网审核通过后立即发布。",
+      "observations": [
+        {
+          "at": "2026-12-18T18:48:17+08:00",
+          "review": "in_review",
+          "publication": "not_published",
+          "evidence": [
+            ".release/vivo/1.2.18/submission-4019-20261218/submission-result.json"
+          ],
+          "note": "后台提交成功，vivo MCP 确认 64 位审核中。"
         }
       ]
     }
