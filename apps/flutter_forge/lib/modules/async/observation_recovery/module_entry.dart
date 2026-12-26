@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/learning/demo_panel.dart';
 import '../../../shared/learning/learning_scaffold.dart';
+import 'confirmation.dart';
 import 'race_panel.dart';
 import 'recovery.dart';
 import 'recovery_session.dart';
@@ -16,8 +17,10 @@ class ObservationRecoveryEntry extends StatefulWidget {
   State<ObservationRecoveryEntry> createState() => _RecoveryState();
 }
 
+enum _Experiment { gap, race, confirmation }
+
 class _RecoveryState extends State<ObservationRecoveryEntry> {
-  bool race = false;
+  _Experiment experiment = _Experiment.gap;
 
   @override
   Widget build(BuildContext context) => LearningScaffold(
@@ -31,21 +34,41 @@ class _RecoveryState extends State<ObservationRecoveryEntry> {
           children: [
             ChoiceChip(
               label: const Text('E1 观察空窗'),
-              selected: !race,
-              onSelected: (_) => setState(() => race = false),
+              selected: experiment == _Experiment.gap,
+              onSelected: (_) => setState(() => experiment = _Experiment.gap),
             ),
             ChoiceChip(
               label: const Text('E2 查询与推送'),
-              selected: race,
-              onSelected: (_) => setState(() => race = true),
+              selected: experiment == _Experiment.race,
+              onSelected: (_) => setState(() => experiment = _Experiment.race),
+            ),
+            ChoiceChip(
+              label: const Text('E3 重连核对'),
+              selected: experiment == _Experiment.confirmation,
+              onSelected: (_) =>
+                  setState(() => experiment = _Experiment.confirmation),
             ),
           ],
         ),
         const Divider(height: 24),
-        if (race) const RacePanel() else const _GapPanel(),
+        switch (experiment) {
+          _Experiment.gap => const _GapPanel(),
+          _Experiment.race => const RacePanel(),
+          _Experiment.confirmation => const _ConfirmationPanel(),
+        },
       ],
     ),
-    sections: race
+    sections: experiment == _Experiment.confirmation
+        ? const [
+            LearningObjectives(
+              objectives: ['分别核对连接代次、查询编号、任务和尝试编号。重连只恢复观察，不重复提交。'],
+            ),
+            ExerciseCard(
+              task: '第六步停下来。如果这时重发任务，可能发生什么？',
+              hint: '对照第七步。缺少完成凭据也可能是原来的任务已执行。',
+            ),
+          ]
+        : experiment == _Experiment.race
         ? const [
             LearningObjectives(
               objectives: [
@@ -77,6 +100,57 @@ class _RecoveryState extends State<ObservationRecoveryEntry> {
             ),
           ],
   );
+}
+
+class _ConfirmationPanel extends StatefulWidget {
+  const _ConfirmationPanel();
+  @override
+  State<_ConfirmationPanel> createState() => _ConfirmationPanelState();
+}
+
+class _ConfirmationPanelState extends State<_ConfirmationPanel> {
+  var replay = ConfirmationReplay();
+  @override
+  Widget build(BuildContext context) {
+    final round = replay;
+    final client = round.client;
+    final step = round.step;
+    void apply(VoidCallback action) {
+      if (mounted && identical(round, replay) && round.step == step) {
+        setState(action);
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('T7 #2 · 事件 ${replay.step}/${ConfirmationReplay.total}'),
+        Text(
+          '${client.status.label} · 提交 ${client.submissions} 次',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        Text(replay.message),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            FilledButton(
+              onPressed: step == ConfirmationReplay.total
+                  ? null
+                  : () => apply(round.next),
+              child: const Text('下一事件'),
+            ),
+            OutlinedButton(
+              onPressed: () => apply(() => replay = ConfirmationReplay()),
+              child: const Text('重新开始'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _GapPanel extends StatefulWidget {

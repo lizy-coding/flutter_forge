@@ -14,6 +14,39 @@ Future<Trial> finish(AgentSession session) async {
 }
 
 void main() {
+  testWidgets(
+    'T2-05 deadline after motion does not verify, replay or advance retry',
+    (tester) async {
+      const tick = Duration(milliseconds: 20);
+      final s = AgentSession(
+        interval: tick,
+        budget: const Duration(milliseconds: 70),
+      )..select(scenario: Scenario.lostAck);
+      addTearDown(s.dispose);
+      s.run();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(s.phase, Phase.verify);
+      expect(s.board.cell, 6);
+      expect(s.log.last.signal, Signal.missingAck);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(s.outcome, Outcome.timeout);
+      expect(s.history.single.calls, 1);
+      final expired = s.board;
+      await tester.pump(const Duration(seconds: 1));
+      expect(s.board, same(expired));
+      expect(s.board.revision, 1);
+      expect(s.active, isFalse);
+      s.run();
+      expect(expired.closed, isTrue);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(s.phase, Phase.observe);
+      expect(s.calls, 0);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(s.phase, Phase.plan);
+      s.takeOver();
+    },
+  );
+
   test(
     'a missing receipt is reconciled before advancing without duplicate moves',
     () async {
