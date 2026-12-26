@@ -29,6 +29,48 @@ const _neutral = AppThemeSelection(palette: AppThemePalette.graphiteForge);
 
 void main() {
   setUp(useAppInfoFixture);
+  testWidgets(
+    'U02 recent modules restore entry only after switching experiments',
+    (tester) async {
+      _mockHost(tester);
+      final router = await _pump(tester);
+      Future<void> open(String path) async {
+        await tester.tap(find.byKey(const ValueKey('workbench-search')));
+        await tester.pumpAndSettle();
+        final title = AppRouteTable.modules
+            .singleWhere((entry) => entry.path == path)
+            .title;
+        await tester.enterText(
+          find.byKey(const ValueKey('quick-open-query')),
+          title,
+        );
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, path);
+      }
+
+      const stream = '/stream-event-replay';
+      await open(stream);
+      await tester.ensureVisible(find.text('下一事件'));
+      await tester.tap(find.text('下一事件'));
+      await tester.pumpAndSettle();
+      expect(find.text('事件时间线 1/4'), findsOneWidget);
+      router.go('/genui-workbench');
+      await tester.pumpAndSettle();
+      expect(find.text('组织实验'), findsOneWidget);
+      router.go('/');
+      await tester.pumpAndSettle();
+      final recent = find.byKey(const ValueKey('recent:/stream-event-replay'));
+      await tester.ensureVisible(recent);
+      await tester.tap(recent);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, stream);
+      expect(find.text('事件时间线 0/4'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: _desktopPlatforms,
+  );
   testWidgets('a narrow window hides the sidebar and keeps its route', (
     tester,
   ) async {

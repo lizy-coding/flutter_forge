@@ -50,6 +50,7 @@
   ],
   "depends": [
     "shared_learning",
+    "forge_agent_core",
     "genui",
     "a2ui_core",
     "json_schema_builder",

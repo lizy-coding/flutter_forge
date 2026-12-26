@@ -263,7 +263,7 @@ const modules = [
     id: 'genui_workbench',
     route: '/genui-workbench',
     status: 'ready',
-    depends: ['shared_learning', 'genui', 'a2ui_core', 'json_schema_builder', 'dio'],
+    depends: ['shared_learning', 'forge_agent_core', 'genui', 'a2ui_core', 'json_schema_builder', 'dio'],
     title: moduleLabels.moduleGenuiWorkbenchTitle,
     subtitle: moduleLabels.moduleGenuiWorkbenchSubtitle,
     difficulty: 'intermediate',

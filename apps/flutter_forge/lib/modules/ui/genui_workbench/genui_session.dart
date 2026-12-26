@@ -3,12 +3,15 @@ import 'dart:convert';
 
 import 'package:a2ui_core/a2ui_core.dart' as a2ui;
 import 'package:dio/dio.dart';
+import 'package:forge_agent_core/forge_agent_core.dart';
 import 'package:genui/genui.dart';
 
 import '../../../shared/genui/session_core.dart';
 import 'workbench_catalog.dart';
 import 'workbench_protocol.dart';
 import 'workbench_source.dart';
+
+part 'constraint_port.dart';
 
 const _explainPrompt = '解释当前结果';
 
@@ -26,15 +29,45 @@ class GenuiSession extends GenuiSessionCore {
         notifyChanged();
         return;
       }
-      _record('事件', interactions.first.interaction);
+      final interaction = interactions.first.interaction;
+      if (!_consumeExplanation(interaction)) return;
+      _record('事件', interaction);
       unawaited(submit(_explainPrompt));
     });
+  }
+
+  ConstraintPort? _port;
+
+  ConstraintPort attachPort() {
+    if (disposed || _port != null) {
+      throw StateError('Session is closed or already attached');
+    }
+    return _port = ConstraintPort._(this);
+  }
+
+  void takeOver() => _port?.stopDemo();
+
+  /// Drag updates may span revisions, but never a page or surface replacement.
+  bool Function() bindControls() {
+    final port = _port;
+    final owner = dataModel;
+    final sourceGeneration = _sourceGeneration;
+    return () =>
+        !disposed &&
+        !busy &&
+        sourceGeneration == _sourceGeneration &&
+        hasExperiment &&
+        identical(port, _port) &&
+        identical(owner, dataModel);
   }
 
   late final Catalog catalog;
   late final SurfaceController controller;
   late final StreamSubscription<ChatMessage> _submissions;
   WorkbenchSource _source;
+  int _sourceGeneration = 0;
+  int _nextExplanation = 0;
+  ({int id, bool Function() current})? _pendingExplanation;
   int _sentRevision = 0;
   int revision = 0;
   int? observationRevision;
@@ -71,6 +104,23 @@ class GenuiSession extends GenuiSessionCore {
 
   void updateParameter(String field, Object? next) {
     if (disposed || !hasSurface) return;
+    final port = _port;
+    if (port != null) {
+      final receipt = port.dispatch(
+        ExperimentAction(port.target, 'setParameter', {
+          'field': field,
+          'value': next,
+        }),
+      );
+      if (receipt.error == Rejection.invalidArgs) {
+        throw const FormatException('参数无效。');
+      }
+      return;
+    }
+    _writeParameter(field, next);
+  }
+
+  void _writeParameter(String field, Object? next) {
     final validated = validateExperimentValue(field, next);
     if (value(field) == validated) return;
     dataModel.update(DataPath('/$field'), validated);
@@ -81,7 +131,11 @@ class GenuiSession extends GenuiSessionCore {
   }
 
   void observe(int measuredRevision, double width, double height) {
-    if (disposed || measuredRevision != revision || !hasSurface) return;
+    if (disposed || measuredRevision != revision || !hasExperiment) return;
+    // A collapsed preview cannot provide a measurement for this experiment.
+    if (!width.isFinite || !height.isFinite || width <= 0 || height <= 0) {
+      return;
+    }
     if (observationRevision == revision &&
         actualWidth == width &&
         actualHeight == height) {
@@ -90,21 +144,53 @@ class GenuiSession extends GenuiSessionCore {
     actualWidth = width;
     actualHeight = height;
     observationRevision = revision;
+    _port?.syncObservation();
     notifyChanged();
+  }
+
+  // The SDK queues actions. Cancellation or a new surface may intervene
+  // between the button press and delivery to controller.onSubmit.
+  bool _consumeExplanation(String interaction) {
+    final pending = _pendingExplanation;
+    if (pending == null) return false;
+    try {
+      if (jsonDecode(interaction) case {
+        'action': {
+          'name': 'explain',
+          'surfaceId': workbenchSurfaceId,
+          'context': {
+            'explanationId': final int id,
+            'revision': final int version,
+          },
+        },
+      } when id == pending.id) {
+        _pendingExplanation = null;
+        return pending.current() && observationReady && version == revision;
+      }
+    } on FormatException {
+      return false;
+    }
+    return false;
   }
 
   void explain(CatalogItemContext context) {
     if (busy || !observationReady) return;
+    takeOver();
+    final id = ++_nextExplanation;
+    _pendingExplanation = (id: id, current: bindControls());
     context.dispatchEvent(
       UserActionEvent(
         name: 'explain',
         sourceComponentId: context.id,
-        context: snapshot,
+        context: {...snapshot, 'explanationId': id},
       ),
     );
   }
 
   void setSource(WorkbenchSource source) {
+    if (identical(source, _source)) return;
+    _sourceGeneration++;
+    takeOver();
     cancel();
     _source.dispose();
     _source = source;
@@ -114,6 +200,7 @@ class GenuiSession extends GenuiSessionCore {
   }
 
   void reset() {
+    takeOver();
     cancel();
     if (hasSurface) {
       controller.handleMessage(
@@ -129,6 +216,8 @@ class GenuiSession extends GenuiSessionCore {
     error = null;
     lastPrompt = '';
     records.clear();
+    _port?.clearHistory();
+    _port?.syncObservation();
     notifyChanged();
   }
 
@@ -192,7 +281,12 @@ class GenuiSession extends GenuiSessionCore {
   void recordError(Object cause, String message) => _record('错误', message);
 
   @override
+  void onCancelled() => _pendingExplanation = null;
+
+  @override
   void onRunStarted(String prompt) {
+    _pendingExplanation = null;
+    takeOver();
     lastPrompt = prompt;
     _sentRevision = revision;
     _record('请求', prompt);
@@ -211,6 +305,7 @@ class GenuiSession extends GenuiSessionCore {
     if (messageSurface(message) != workbenchSurfaceId) {
       throw const FormatException('当前仅允许一个 constraint-lab 工作区。');
     }
+    takeOver();
     switch (message) {
       case a2ui.CreateSurfaceMessage m:
         if (m.catalogId != workbenchCatalogId) {
@@ -226,6 +321,16 @@ class GenuiSession extends GenuiSessionCore {
         if (!hasSurface) throw const FormatException('请先创建工作区。');
         final next = validateComponents(m.components, _components);
         controller.handleMessage(message);
+        // Replacing layout components invalidates pending frames. An
+        // explanation updates just its Note and retains the measured version.
+        if (m.components.any(
+          (node) =>
+              node['component'] != 'Note' ||
+              _components[node['id']]?['component'] != 'Note',
+        )) {
+          revision++;
+          observationRevision = null;
+        }
         _components = next;
       case a2ui.UpdateDataModelMessage m:
         if (!hasSurface) throw const FormatException('请先创建工作区。');
@@ -238,7 +343,7 @@ class GenuiSession extends GenuiSessionCore {
           validateExperimentValue(entry.key, entry.value);
         }
         for (final entry in values.entries) {
-          updateParameter(entry.key, entry.value);
+          _writeParameter(entry.key, entry.value);
         }
       case a2ui.DeleteSurfaceMessage _:
         controller.handleMessage(message);
@@ -246,9 +351,13 @@ class GenuiSession extends GenuiSessionCore {
         observationRevision = null;
         explanationRevision = null;
         revision++;
+        actualWidth = null;
+        actualHeight = null;
+        _port?.clearHistory();
       default:
         throw const FormatException('未知消息类型。');
     }
+    _port?.syncObservation();
     notifyChanged();
   }
 
@@ -272,6 +381,7 @@ ${jsonEncode(catalog.items.map((item) => item.dataSchema.value).toList())}
 
   @override
   void dispose() {
+    unawaited(_port?.close());
     super.dispose();
     unawaited(_submissions.cancel());
     controller.dispose();

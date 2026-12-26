@@ -18,10 +18,15 @@ class LearningSlider extends StatefulWidget {
     this.divisions,
     this.label,
     this.semanticFormatterCallback,
+    this.avoidMacOverlay = false,
   }) : assert(min <= max),
        assert(value >= min && value <= max),
        assert(divisions == null || divisions > 0);
 
+  // Opt in for dynamically replaced surfaces next to native text fields.
+  // Keep adjustable semantics, keyboard focus and drag support without
+  // mounting Material Slider's overlay on the macOS accessibility bridge.
+  final bool avoidMacOverlay;
   final double value;
   final double min;
   final double max;
@@ -81,7 +86,11 @@ class _LearningSliderState extends State<LearningSlider> {
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) {
+    final useInlineTrack =
+        defaultTargetPlatform == TargetPlatform.windows ||
+        (widget.avoidMacOverlay &&
+            defaultTargetPlatform == TargetPlatform.macOS);
+    if (kIsWeb || !useInlineTrack) {
       return Slider(
         value: widget.value,
         min: widget.min,

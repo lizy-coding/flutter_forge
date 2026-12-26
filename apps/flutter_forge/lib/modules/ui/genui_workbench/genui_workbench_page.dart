@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:genui/genui.dart';
 import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
 
+import '../../../shared/learning/demo_panel.dart';
 import 'genui_session.dart';
 import 'workbench_protocol.dart';
 import 'workbench_source.dart';
@@ -20,11 +21,36 @@ class GenuiWorkbenchPage extends StatefulWidget {
 }
 
 class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
-  late final _session = widget.session ?? GenuiSession();
+  late GenuiSession _session;
+  late ConstraintPort _port;
+
+  void _bind() {
+    _session = widget.session ?? GenuiSession();
+    _port = _session.attachPort();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bind();
+  }
+
+  @override
+  void didUpdateWidget(GenuiWorkbenchPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.session != widget.session) {
+      unawaited(_port.close());
+      if (oldWidget.session == null) _session.dispose();
+      _question.clear();
+      _bind();
+    }
+  }
+
   final _question = TextEditingController();
 
   @override
   void dispose() {
+    unawaited(_port.close());
     _question.dispose();
     if (widget.session == null) _session.dispose();
     super.dispose();
@@ -81,28 +107,50 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
                 const SizedBox(height: 16),
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final input = _input();
-                    final experiment = _experiment();
-                    return constraints.maxWidth >= 860
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(width: 280, child: input),
-                              const SizedBox(width: 20),
-                              Expanded(child: experiment),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              input,
-                              const SizedBox(height: 16),
-                              experiment,
-                            ],
-                          );
+                    // Keep the same text field and Surface elements across
+                    // resize. Reparenting AX nodes during a drag is unsafe.
+                    final wide = constraints.maxWidth >= 860;
+                    return Flex(
+                      direction: wide ? Axis.horizontal : Axis.vertical,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: wide ? 280 : constraints.maxWidth,
+                          child: Semantics(
+                            container: true,
+                            explicitChildNodes: true,
+                            child: _input(),
+                          ),
+                        ),
+                        SizedBox(width: wide ? 20 : 0, height: wide ? 0 : 16),
+                        SizedBox(
+                          width: wide
+                              ? constraints.maxWidth - 300
+                              : constraints.maxWidth,
+                          child: Semantics(
+                            container: true,
+                            explicitChildNodes: true,
+                            child: _experiment(),
+                          ),
+                        ),
+                      ],
+                    );
                   },
                 ),
                 const SizedBox(height: 16),
+                DemoPanel(
+                  key: ObjectKey(_port),
+                  port: _port,
+                  button: '对比松紧',
+                  hint: !_session.isReplay
+                      ? '请切换到固定回放。'
+                      : !_session.hasExperiment
+                      ? '先选择一个约束问题，创建工作区。'
+                      : _session.busy || !_session.observationReady
+                      ? '等待实验和布局观测完成。'
+                      : '保持两项宽度不变，先松后紧，比较 Flutter 实测值。拖动参数即可接管。',
+                  comparison: _port.comparison,
+                ),
                 if (_session.explanationStale)
                   const Text('参数已改变，上一条解释对应旧状态。请重新解释当前结果。'),
                 ExpansionTile(
@@ -206,9 +254,7 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
       padding: const EdgeInsets.all(20),
       child: _session.hasExperiment
           ? Surface(
-              key: ValueKey(
-                'genui-surface-${_session.controller.activeSurfaceIds.join()}',
-              ),
+              key: ObjectKey(_session.dataModel),
               surfaceContext: _session.controller.contextFor(
                 workbenchSurfaceId,
               ),
@@ -221,9 +267,11 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
   );
 
   Future<void> _configure() async {
+    _port.stopDemo();
+    final owner = _session;
     final source = await showModelConnection(context);
     if (source == null) return;
-    if (!mounted) {
+    if (!mounted || owner != _session) {
       source.dispose();
       return;
     }

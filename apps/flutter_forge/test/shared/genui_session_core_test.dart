@@ -128,6 +128,51 @@ String updateLine(int count) => envelope('updateComponents', {
 
 void main() {
   test(
+    'cancel detaches a silent source and cannot release its replacement',
+    () async {
+      final source = HeldSource();
+      final session = CoreTestSession(source);
+      addTearDown(session.dispose);
+      final first = session.submit('first');
+      final old = source.streams.single;
+      addTearDown(old.close);
+      await pumpEventQueue();
+      expect(old.hasListener, isTrue);
+      session.cancel();
+      final second = session.submit('second');
+      final current = source.streams.last;
+      addTearDown(current.close);
+      await pumpEventQueue();
+      expect(old.hasListener, isFalse);
+      await first.timeout(const Duration(seconds: 1));
+      expect(session.busy, isTrue);
+      expect(current.hasListener, isTrue);
+      current.add(createLine);
+      await current.close();
+      await second;
+      expect(session.successPrompt, 'second');
+      expect(session.applied, ['create:cat']);
+    },
+  );
+
+  test(
+    'dispose releases a silent response without waiting for a last chunk',
+    () async {
+      final source = HeldSource();
+      final session = CoreTestSession(source);
+      final pending = session.submit('stream');
+      final stream = source.streams.single;
+      addTearDown(stream.close);
+      await pumpEventQueue();
+      session.dispose();
+      await pumpEventQueue();
+      expect(stream.hasListener, isFalse);
+      await pending.timeout(const Duration(seconds: 1));
+      expect(session.busy, isFalse);
+    },
+  );
+
+  test(
     'guard rejection reports the message and never opens the stream',
     () async {
       final source = ScriptSource([createLine]);

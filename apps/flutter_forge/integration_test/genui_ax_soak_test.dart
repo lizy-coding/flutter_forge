@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter_forge_app/shared/learning/demo_panel.dart';
+import 'package:forge_agent_core/forge_agent_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -28,8 +30,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('观察生成过程'));
+      final transcript = find.text('观察生成过程');
+      await tester.ensureVisible(transcript);
       await tester.pumpAndSettle();
+      await tester.tap(transcript.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('状态 · {'), findsOneWidget);
 
       final prompts = <String>['为什么设置宽度却没有生效？', '换成紧约束看看', '换成松约束看看'];
       var submitted = 0;
@@ -59,6 +65,42 @@ void main() {
       expect(session.hasExperiment, isTrue);
       expect(session.observationReady, isTrue);
       expect(session.records, isNotEmpty);
+
+      // Exercise the native semantics bridge during an actual slider gesture.
+      // Bring the control into view before starting the timed comparison.
+      session.updateParameter('requestedWidth', 180);
+      await tester.pumpAndSettle();
+      final slider = find.byKey(const ValueKey('genui-requestedWidth'));
+      await tester.ensureVisible(slider);
+      await tester.pumpAndSettle();
+      final port = tester.widget<DemoPanel>(find.byType(DemoPanel)).port;
+      expect(port.canStart, isTrue);
+      final demo = port.startDemo(interval: const Duration(seconds: 4));
+      await tester.pump();
+      await tester.drag(slider.hitTestable(), const Offset(110, 0));
+      await tester.pumpAndSettle();
+      expect(port.state, DemoState.stopped);
+      await demo;
+      expect(session.value('requestedWidth'), greaterThan(180));
+      expect(session.value('tight'), isFalse);
+      expect(session.observationReady, isTrue);
+      debugPrint(
+        'AX_DRAG_TAKEOVER: ${session.value('requestedWidth')} dp, actual ${session.actualWidth} dp',
+      );
+      // Exercise the actual SDK onSubmit path after the takeover. A direct
+      // session.submit would skip validation of the queued UI interaction.
+      final explain = find.text('解释当前结果');
+      await tester.ensureVisible(explain);
+      await tester.pumpAndSettle();
+      final measured = session.revision;
+      expect(session.explanationRevision, isNot(measured));
+      await tester.tap(explain.hitTestable());
+      await tester.pumpAndSettle();
+      expect(session.error, isNull);
+      expect(session.explanationRevision, measured);
+      expect(session.revision, measured);
+      submitted++;
+      debugPrint('AX_EXPLAIN_AFTER_TAKEOVER: v$measured');
       debugPrint(
         'AX_SOAK_RESULT:${jsonEncode({'rounds': rounds, 'submitted': submitted, 'revision': session.revision, 'records': session.records.length, 'surfaceIds': session.controller.activeSurfaceIds.toList()})}',
       );

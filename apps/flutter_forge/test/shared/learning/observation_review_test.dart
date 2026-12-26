@@ -2,6 +2,7 @@ import 'package:flutter_forge_app/app/router/app_route_table.dart';
 import 'package:flutter_forge_app/app/unsupported_module_page.dart';
 import 'package:flutter_forge_app/module_registry/app_platform_snapshot.dart';
 import 'package:flutter_forge_app/modules/async/stream_event_replay/replay_session.dart';
+import 'package:flutter_forge_app/modules/ui/genui_workbench/genui_session.dart';
 import 'package:flutter_forge_app/shared/learning/observation_review.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forge_agent_core/forge_agent_core.dart';
@@ -51,4 +52,26 @@ void main() {
     expect(session.target, key);
     expect(session.timeline, hasLength(4));
   });
+
+  test(
+    'GenUI history records observed frames, never predictions or stale frames',
+    () async {
+      final session = GenuiSession();
+      addTearDown(session.dispose);
+      final port = session.attachPort();
+      await session.submit('松约束');
+      final initial = session.revision;
+      expect(port.samples, isEmpty);
+      session.observe(initial, 120, 60);
+      session.updateParameter('tight', true);
+      session.observe(initial, 99, 60);
+      expect(port.samples, hasLength(1));
+      session.observe(session.revision, 240, 60);
+      expect(port.sampleSummary(port.samples.first), contains('松 · 父宽 240'));
+      expect(port.sampleSummary(port.samples.last), contains('紧 · 父宽 240'));
+      expect(port.samples.first.observation!.values['actualWidth'], 120);
+      session.reset();
+      expect(port.samples, isEmpty);
+    },
+  );
 }

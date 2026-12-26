@@ -48,6 +48,7 @@ Catalog buildWorkbenchCatalog(GenuiSession session) {
     item(
       'NumberControl',
       (context) {
+        final current = session.bindControls();
         final field = (context.data as Map)['field'] as String;
         final value = (session.value(field) as num).toDouble();
         return Column(
@@ -58,15 +59,22 @@ Catalog buildWorkbenchCatalog(GenuiSession session) {
               '${field == 'parentWidth' ? '父容器最大宽度' : '子组件期望宽度'}：${value.round()} dp',
             ),
             LearningSlider(
+              avoidMacOverlay: true,
+              semanticFormatterCallback: (v) => '${v.round()} dp',
               key: ValueKey('genui-$field'),
               min: 60,
               max: 300,
               divisions: 24,
               value: value,
               label: '${value.round()} dp',
+              onChangeStart: (_) {
+                if (current()) session.takeOver();
+              },
               onChanged: session.busy
                   ? null
-                  : (value) => session.updateParameter(field, value),
+                  : (value) {
+                      if (current()) session.updateParameter(field, value);
+                    },
             ),
           ],
         );
@@ -76,9 +84,9 @@ Catalog buildWorkbenchCatalog(GenuiSession session) {
       },
       required: ['field'],
     ),
-    item(
-      'ModeControl',
-      (context) => Wrap(
+    item('ModeControl', (context) {
+      final current = session.bindControls();
+      return Wrap(
         spacing: 8,
         children: [
           for (final tight in [false, true])
@@ -87,11 +95,13 @@ Catalog buildWorkbenchCatalog(GenuiSession session) {
               selected: session.value('tight') == tight,
               onSelected: session.busy
                   ? null
-                  : (_) => session.updateParameter('tight', tight),
+                  : (_) {
+                      if (current()) session.updateParameter('tight', tight);
+                    },
             ),
         ],
-      ),
-    ),
+      );
+    }),
     item('ConstraintPreview', (context) => ConstraintPreview(session: session)),
     item(
       'Observation',
@@ -103,19 +113,21 @@ Catalog buildWorkbenchCatalog(GenuiSession session) {
         key: const ValueKey('genui-observation'),
       ),
     ),
-    item(
-      'ExplainAction',
-      (context) => Align(
+    item('ExplainAction', (context) {
+      final current = session.bindControls();
+      return Align(
         alignment: Alignment.centerLeft,
         child: FilledButton.tonalIcon(
           onPressed: session.busy || !session.observationReady
               ? null
-              : () => session.explain(context),
+              : () {
+                  if (current()) session.explain(context);
+                },
           icon: const Icon(Icons.psychology_outlined),
           label: const Text('解释当前结果'),
         ),
-      ),
-    ),
+      );
+    }),
   ], catalogId: workbenchCatalogId);
 }
 

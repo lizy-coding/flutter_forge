@@ -29,6 +29,7 @@
     "module_registry",
     "provider",
     "go_router",
+    "forge_agent_core",
     "genui",
     "a2ui_core",
     "json_schema_builder",

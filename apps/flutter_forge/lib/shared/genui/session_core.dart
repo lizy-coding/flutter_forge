@@ -28,6 +28,7 @@ abstract class GenuiSessionCore extends ChangeNotifier {
   bool _notificationPending = false;
   int _epoch = 0;
   CancelToken? _token;
+  StreamIterator<Object?>? _response;
 
   bool get disposed => _disposed;
 
@@ -122,29 +123,34 @@ abstract class GenuiSessionCore extends ChangeNotifier {
     final token = _token = CancelToken();
     busy = true;
     error = null;
-    onRunStarted(trimmed);
-    notifyChanged();
     var applied = 0;
     var length = 0;
     try {
+      onRunStarted(trimmed);
+      notifyChanged();
+      if (_disposed || epoch != _epoch) return;
       // Apply each protocol message as it is parsed so partial results
       // render progressively; every message is fully validated before it
       // commits, and an invalid tail leaves earlier messages in place.
-      await for (final event
-          in source
-              .generate(buildRequest(trimmed), token)
-              .timeout(generationTimeout)
-              .map((chunk) {
-                length += chunk.length;
-                if (length > maxGeneratedChars) {
-                  throw FormatException(generatedOverflowMessage);
-                }
-                return chunk;
-              })
-              .transform(const A2uiParserTransformer())) {
+      final events = source
+          .generate(buildRequest(trimmed), token)
+          .timeout(generationTimeout)
+          .map((chunk) {
+            length += chunk.length;
+            if (length > maxGeneratedChars) {
+              throw FormatException(generatedOverflowMessage);
+            }
+            return chunk;
+          })
+          .transform(const A2uiParserTransformer());
+      if (_disposed || epoch != _epoch) return;
+      final response = _response = StreamIterator(events);
+      while (await response.moveNext()) {
         if (_disposed || epoch != _epoch) return;
+        final event = response.current;
         if (event is A2uiMessageEvent) {
           applyStreamMessage(event.message);
+          if (_disposed || epoch != _epoch) return;
           applied++;
           onMessageApplied(event.message);
         } else if (event is TextEvent && event.text.trim().isNotEmpty) {
@@ -161,19 +167,28 @@ abstract class GenuiSessionCore extends ChangeNotifier {
       }
     } finally {
       if (!_disposed && epoch == _epoch) {
-        busy = false;
-        _token = null;
+        _endRun();
         notifyChanged();
       }
     }
   }
 
+  void _endRun([String? reason]) {
+    final token = _token;
+    final response = _response;
+    _response = null;
+    _token = null;
+    busy = false;
+    if (reason != null) token?.cancel(reason);
+    // A replay or custom source may never observe the transport token.
+    // Detach its listener even when no more bytes arrive.
+    response?.cancel().ignore();
+  }
+
   void cancel() {
     if (_disposed) return;
     _epoch++;
-    _token?.cancel('cancelled');
-    _token = null;
-    busy = false;
+    _endRun('cancelled');
     onCancelled();
     notifyChanged();
   }
@@ -183,7 +198,7 @@ abstract class GenuiSessionCore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _epoch++;
-    _token?.cancel('disposed');
+    _endRun('disposed');
     super.dispose();
   }
 }
