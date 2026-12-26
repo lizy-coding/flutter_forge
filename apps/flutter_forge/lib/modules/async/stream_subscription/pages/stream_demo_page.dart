@@ -21,6 +21,7 @@ class _StreamDemoPageState extends State<StreamDemoPage> {
     controller.addListener(() {
       if (_scrollController.hasClients) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_scrollController.hasClients) return;
           _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
         });
       }

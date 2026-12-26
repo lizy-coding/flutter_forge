@@ -49,6 +49,48 @@ class Store implements PreferencesService {
 }
 
 void main() {
+  test(
+    'T2-03 a reopened route reads after the previous save and rejects old callbacks',
+    () async {
+      final store = Store();
+      final old = PersistenceDemoController(preferences: store);
+      await old.load();
+      final gate = store.block = Completer<void>();
+      final save = old.updateNoteText('before back');
+      await pumpEventQueue();
+      old.dispose();
+      final current = PersistenceDemoController(preferences: store);
+      addTearDown(current.dispose);
+      final load = current.load();
+      await pumpEventQueue();
+      gate.complete();
+      await Future.wait([save, load]);
+      expect(current.noteText, 'before back');
+      await current.updateNoteText('new route');
+      await old.updateNoteText('late callback');
+      expect(await old.clearAll(), isFalse);
+      expect(store.values['local_persistence.note_text'], 'new route');
+    },
+  );
+
+  test('T2-03 a blocked store cannot delay an independent store', () async {
+    final store = Store()..block = Completer<void>();
+    final a = PersistenceDemoController(preferences: store);
+    final b = PersistenceDemoController(preferences: Store());
+    addTearDown(a.dispose);
+    addTearDown(b.dispose);
+    await a.load();
+    final save = a.increment();
+    try {
+      await b.load().timeout(const Duration(seconds: 1));
+      await b.increment().timeout(const Duration(seconds: 1));
+      expect(b.count, 1);
+    } finally {
+      store.block!.complete();
+      await save;
+    }
+  });
+
   testWidgets('read retry and partial clear failure are visible in the demo', (
     tester,
   ) async {

@@ -19,7 +19,9 @@ class PersistenceDemoController extends ChangeNotifier {
   bool _isClearing = false;
   bool get isClearing => _isClearing;
   int _pending = 0;
-  Future<void> _tail = Future.value();
+  // Reopening the page must join writes already accepted by the same store.
+  // Different injected stores (and other isolates) remain independent.
+  static final _tails = Expando<Future<void>>();
   final Set<String> _failedWrites = {};
   PersistenceFailure? failure;
   int get count => _count;
@@ -34,8 +36,8 @@ class PersistenceDemoController extends ChangeNotifier {
 
   Future<void> _enqueue(Future<void> Function() action) {
     _pending++;
-    _emit();
-    final work = _tail.then((_) async {
+    final previous = _tails[_preferences] ?? Future<void>.value();
+    final work = previous.then((_) async {
       try {
         await action();
       } finally {
@@ -43,7 +45,8 @@ class PersistenceDemoController extends ChangeNotifier {
         _emit();
       }
     });
-    _tail = work;
+    _tails[_preferences] = work;
+    _emit();
     return work;
   }
 
@@ -57,7 +60,7 @@ class PersistenceDemoController extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    if (_isLoaded || _isLoading) return;
+    if (_disposed || _isLoaded || _isLoading) return;
     _isLoading = true;
     await _enqueue(() async {
       try {
@@ -88,7 +91,7 @@ class PersistenceDemoController extends ChangeNotifier {
       });
 
   Future<void> _setCount(int value) async {
-    if (!_isLoaded || _isClearing) return;
+    if (_disposed || !_isLoaded || _isClearing) return;
     _count = value;
     await _save(_countKey, () => _preferences.setInt(_countKey, value));
   }
@@ -97,7 +100,7 @@ class PersistenceDemoController extends ChangeNotifier {
   Future<void> decrement() => _setCount(_count - 1);
   Future<void> reset() => _setCount(0);
   Future<void> updateSoundEnabled(bool value) async {
-    if (!_isLoaded || _isClearing) return;
+    if (_disposed || !_isLoaded || _isClearing) return;
     _soundEnabled = value;
     await _save(
       _soundEnabledKey,
@@ -106,7 +109,7 @@ class PersistenceDemoController extends ChangeNotifier {
   }
 
   Future<void> updateNoteText(String value) async {
-    if (!_isLoaded || _isClearing) return;
+    if (_disposed || !_isLoaded || _isClearing) return;
     _noteText = value;
     await _save(
       _noteTextKey,
@@ -115,7 +118,7 @@ class PersistenceDemoController extends ChangeNotifier {
   }
 
   Future<bool> clearAll() async {
-    if (!_isLoaded || _isClearing) return false;
+    if (_disposed || !_isLoaded || _isClearing) return false;
     _isClearing = true;
     var success = true;
     await _enqueue(() async {

@@ -8,6 +8,54 @@ void idleWorker(dynamic _) {
 }
 
 void main() {
+  test('T2-02 worker port cannot update a peer or rewind progress', () async {
+    final ports = <SendPort>[];
+    final changes = <(int, int)>[];
+    final complete = <int>[];
+    final finished = Completer<void>();
+    final workers = <Isolate>[];
+    final manager = TaskManager(
+      spawn: (_, message) async {
+        ports.add(message['sendPort'] as SendPort);
+        return workers[ports.length - 1];
+      },
+      onTaskUpdate: (task) => changes.add((task.id, task.progress)),
+      onTaskComplete: (task) {
+        complete.add(task.id);
+        if (!finished.isCompleted) finished.complete();
+      },
+    );
+    addTearDown(() {
+      manager.dispose();
+      for (final worker in workers) {
+        worker.kill(priority: Isolate.immediate);
+      }
+    });
+    workers.add(await Isolate.spawn(idleWorker, null, paused: true));
+    workers.add(await Isolate.spawn(idleWorker, null, paused: true));
+    final a = manager.startNewTask();
+    final b = manager.startNewTask();
+    // One port, FIFO. The final valid message is the barrier for this sequence.
+    for (final (id, progress) in [
+      (a.id, 40),
+      (a.id, 40),
+      (a.id, 15),
+      (b.id, 90),
+      (a.id, 80),
+      (a.id, 100),
+    ]) {
+      ports.first.send({
+        'taskId': id,
+        'progress': progress,
+        'completed': progress == 100,
+      });
+    }
+    await finished.future.timeout(const Duration(seconds: 3));
+    expect(changes, [(a.id, 40), (a.id, 80), (a.id, 100)]);
+    expect(complete, [a.id]);
+    expect(b.progress, 0);
+  });
+
   test('a task stopped while spawn is pending kills the late handle', () async {
     final exited = ReceivePort();
     final worker = await Isolate.spawn(

@@ -24,9 +24,7 @@
     "required_capabilities": [
       "isolates"
     ],
-    "unreviewed_dependencies": [
-      "collection"
-    ],
+    "unreviewed_dependencies": [],
     "optional_capabilities": [],
     "reasons": [
       {

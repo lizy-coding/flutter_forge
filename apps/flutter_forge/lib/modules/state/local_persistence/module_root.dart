@@ -14,6 +14,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static final _defaultStore = SharedPreferencesPreferencesService();
   late final PersistenceDemoController _controller;
   late final TextEditingController _noteController;
 
@@ -21,7 +22,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _controller = PersistenceDemoController(
-      preferences: widget.preferences ?? SharedPreferencesPreferencesService(),
+      preferences: widget.preferences ?? _defaultStore,
       // Initialization starts in this synchronous Flutter lifecycle callback.
       // ignore: discarded_futures
     )..load();

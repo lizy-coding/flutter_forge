@@ -17,31 +17,24 @@ class StreamDemoController extends ChangeNotifier {
   int _interval = 2;
   int get interval => _interval;
 
-  late StreamController<String> _controller;
+  var _controller = StreamController<String>();
+  bool _disposed = false;
   Timer? _timer;
   int _count = 0;
 
-  StreamDemoController() {
-    _reset();
-  }
-
-  void _reset() {
-    _controller = StreamController<String>(
-      onCancel: () => debugPrint('StreamController 已关闭'),
-    );
+  // A single-subscription stream cannot be listened to again after cancel.
+  // Never wait for close: without a listener its future may never complete.
+  void _detach() {
+    unawaited(_subscription?.cancel());
     _subscription = null;
-    _messages.clear();
-    _count = 0;
-    _isPushing = false;
-    _interval = 2;
-    notifyListeners();
+    unawaited(_controller.close());
+    if (!_disposed) _controller = StreamController<String>();
   }
 
   /// 开始定时推送消息
   void start() {
-    if (_isPushing) return;
+    if (_disposed || _isPushing) return;
     _isPushing = true;
-    notifyListeners();
 
     _timer = Timer.periodic(Duration(seconds: _interval), (t) {
       if (!_isPushing) {
@@ -53,6 +46,7 @@ class StreamDemoController extends ChangeNotifier {
           '模拟消息 #$_count - ${DateTime.now().toString().substring(11, 19)}';
       if (!_controller.isClosed) _controller.add(msg);
     });
+    notifyListeners();
   }
 
   /// 停止消息推送
@@ -65,7 +59,7 @@ class StreamDemoController extends ChangeNotifier {
 
   /// 订阅 Stream
   void subscribe() {
-    if (_subscription != null) return;
+    if (_disposed || _subscription != null) return;
     _messages.clear();
     _subscription = _controller.stream.listen(
       (d) {
@@ -81,16 +75,14 @@ class StreamDemoController extends ChangeNotifier {
         notifyListeners();
       },
     );
+    notifyListeners();
   }
 
   /// 取消订阅
   void unsubscribe() {
-    unawaited(
-      _subscription?.cancel().then((_) {
-        _subscription = null;
-        notifyListeners();
-      }),
-    );
+    if (_subscription == null) return;
+    _detach();
+    notifyListeners();
   }
 
   /// 注入错误事件
@@ -101,14 +93,19 @@ class StreamDemoController extends ChangeNotifier {
 
   /// 关闭并重置 Stream
   void closeStream() {
-    if (_controller.isClosed) return;
-    stop();
-    unawaited(_controller.close().then((_) => _reset()));
+    if (_disposed) return;
+    _timer?.cancel();
+    _isPushing = false;
+    _detach();
+    _messages.clear();
+    _count = 0;
+    _interval = 2;
+    notifyListeners();
   }
 
   /// 修改推送间隔
   void setInterval(int s) {
-    if (s < 1) return;
+    if (_disposed || s < 1) return;
     _interval = s;
     if (_isPushing) {
       stop();
@@ -119,9 +116,10 @@ class StreamDemoController extends ChangeNotifier {
 
   @override
   void dispose() {
-    stop();
-    unawaited(_subscription?.cancel());
-    unawaited(_controller.close());
+    _disposed = true;
+    _timer?.cancel();
+    _isPushing = false;
+    _detach();
     super.dispose();
   }
 }

@@ -1,7 +1,6 @@
 import 'dart:isolate';
 import 'dart:async';
 import 'dart:math';
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 // 任务模型
@@ -120,29 +119,21 @@ class TaskManager {
           // 保存Isolate的SendPort，用于向Isolate发送命令
           task.isolateSendPort = data;
         } else if (data is Map<String, dynamic>) {
-          final int taskId = data['taskId'];
-          final Task? updatedTask = _tasks.firstWhereOrNull(
-            (t) => t.id == taskId,
-          );
-
-          if (updatedTask != null) {
-            if (data.containsKey('progress')) {
-              updatedTask.progress = data['progress'];
-            }
-            if (data.containsKey('completed')) {
-              updatedTask.isCompleted = data['completed'];
-            }
-
-            // 通知任务更新
-            if (onTaskUpdate != null) {
-              onTaskUpdate!(updatedTask);
-            }
-
-            // 通知任务完成
-            if (updatedTask.isCompleted && _owns(task)) {
-              task.dispose();
-              onTaskComplete?.call(updatedTask);
-            }
+          // The receive port owns exactly one task. A payload cannot reroute it.
+          final progress = data['progress'];
+          if (data['taskId'] != task.id ||
+              progress is! int ||
+              progress <= task.progress ||
+              progress > 100 ||
+              data['completed'] != (progress == 100)) {
+            return;
+          }
+          task.progress = progress;
+          task.isCompleted = progress == 100;
+          onTaskUpdate?.call(task);
+          if (task.isCompleted && _owns(task)) {
+            task.dispose();
+            onTaskComplete?.call(task);
           }
         }
       });
@@ -156,18 +147,17 @@ class TaskManager {
 
   // 暂停任务
   void pauseTask(Task task) {
-    task.pause();
+    if (_owns(task)) task.pause();
   }
 
   // 恢复任务
   void resumeTask(Task task) {
-    task.resume();
+    if (_owns(task)) task.resume();
   }
 
   // 停止特定任务
   void stopTask(Task task) {
-    task.dispose();
-    _tasks.remove(task);
+    if (_tasks.remove(task)) task.dispose();
   }
 
   // 停止所有任务

@@ -5,6 +5,53 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('StreamDemoController', () {
+    testWidgets('T2-01 cancel then resubscribe drops the queued error', (
+      tester,
+    ) async {
+      final c = StreamDemoController();
+      addTearDown(c.dispose);
+      c.subscribe();
+      c.start();
+      c.addError();
+      c.unsubscribe();
+      c.subscribe();
+      await tester.pump();
+      expect(c.isSubscribed, isTrue);
+      expect(c.messages, isEmpty);
+      c.addError();
+      await tester.pump();
+      expect(c.messages, ['错误: 模拟错误事件']);
+      c.stop();
+    });
+
+    testWidgets('T2-01 reset before listen discards buffered errors', (
+      tester,
+    ) async {
+      final c = StreamDemoController();
+      addTearDown(c.dispose);
+      c.start();
+      c.addError();
+      c.closeStream();
+      c.subscribe();
+      await tester.pump();
+      expect(c.isSubscribed, isTrue);
+      c.start();
+      await tester.pump(const Duration(seconds: 2));
+      expect(c.messages.single, startsWith('模拟消息 #1'));
+      c.stop();
+    });
+
+    testWidgets(
+      'T2-01 disposing a route during reset cannot notify after teardown',
+      (tester) async {
+        final c = StreamDemoController()..subscribe();
+        c.closeStream();
+        c.dispose();
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     test('subscribe and unsubscribe toggle the subscription state', () async {
       final controller = StreamDemoController();
       addTearDown(controller.dispose);
