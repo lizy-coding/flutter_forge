@@ -35,6 +35,54 @@ python3 tool/automation.py run --platform macos --case agent-lab-host --case gen
 
 人工复核时，在「Agent 决策实验室」选择「回执丢失」，核对 A2 到 B2 仅移动一次。选择「状态过期」，应看到旧计划被拒绝，重新观察后才有下一次调用。选择「结果不符」，应在 A2 停止，预期位置为 B2。展开「执行轨迹与状态差异」，定位异常并固定一步，前后翻阅时地图和调用数不变。复制轨迹 JSON 后检查步骤、输入输出和回执。仅「按此配置重新运行」会从起点重做该轮。历史记录只在当前页面会话内保留。
 
+## Android 窗口焦点与 Activity 恢复（显式专项）
+
+使用隔离的 Android 测试目标，替换设备 ID 与全新报告目录。不要在带个人数据的安装上运行集成测试。
+
+```bash
+python3 tool/automation.py run --platform android --device <android-id> --case android-lifecycle --output <new-directory>
+```
+
+只有显式 FORGE_LIFECYCLE_TEST=true 的 Debug 包使用 src/lifecycleTest。集成用例直接挂载 BatteryMonitorEntry，复用其变化监听会话，不经过产品启动流程。Kotlin 仅观察 MainActivity 的生命周期和窗口焦点，弹出对话框、透明及不透明 Activity 后自动关闭。用例以连续的同一宿主为前提，要求看到对应原生回调并核对 Flutter 序列。设备若实际重建或系统遮挡，先审查原始轨迹，不要将动作名称当成通过。仅用于专项，运行后重新构建普通包。
+
+可选 Home 对照：在 apps/flutter_forge 下执行以下命令。两次看到 P2A begin=home 时各按一次 Home，确认进入桌面后在 30 秒内从最近任务返回原实例。一次在监听中，一次在点击停止后。不使用强制停止、重新安装或模拟 Flutter 回调代替。
+
+```bash
+flutter test --no-pub -d <android-id> --dart-define=FORGE_LIFECYCLE_TEST=true --dart-define=FORGE_MANUAL_HOME=true -r expanded integration_test/android_lifecycle_test.dart
+```
+
+可选读数交付对照 **仅限隔离的临时 AVD**：给上面的命令再加 `--dart-define=FORGE_AVD_LEVEL_CHECK=true`，初始电量须可读且非 73%。先确认目标序列号为本次启动的模拟器，不在个人手机执行。此开关只增加断言，不会替你改变电量。
+
+1. 看到 `P2A begin=home stopped=false` 后按 Home，确认模拟器已回桌面。在另一终端执行 `adb -s <emulator-id> shell dumpsys battery set level 73`，核对系统读数，再回原任务。页面应显示 73%，最近一次事件应为 change。
+2. 第二次收到 stopped=true 提示后同样回桌面，将模拟电量改为 46%，返回。保留 73% 并标记“上次读取”，无新增事件；测试自动点击刷新变为 46%，仍未监听，再点击开始，应收到 initial。
+3. 无论测试成功、失败或被打断，都在同一模拟器执行 `adb -s <emulator-id> shell dumpsys battery reset`。本对照不能判断事件是在后台还是恢复后到达，不要求稳定的回调次数。
+
+P2A 输出中的 native 时间以应用创建附近为起点，flutter 时间按场景重新计时，单位毫秒。比较序列而非跨时钟求差。可在每次进入桌面前、桌面稳定时、返回后，用 adb 的 dumpsys activity broadcasts 只核对 Registered Receivers 中当前应用的 BATTERY_CHANGED 条目，不统计历史广播或解析表。只记录数量及匿名同一性，不保存整份系统输出。采样不能证明两次读数之间没有临时注册。
+
+## Android 共享监听、Activity 重建与 Engine 销毁
+
+只用允许安装测试包的隔离目标，先关闭其他会改变电量的测试。仓库根目录：
+
+```bash
+python3 tool/automation.py run --platform android --device <android-id> --case android-resources --case android-lifecycle --output <new-directory>
+```
+
+第一个用例借用生命周期 Debug 夹具。单个变化源的 A、B 各自持有观察会话。empty → a → both → onlyB → emptyAgain 的登记计数应为 0、1、1、1、0。随后十次关闭与重开，每次两次注册且结束归零。统计 Application 成功注册和注销的 BATTERY_CHANGED 动态接收器，排除 receiver 为 null 的单次读取。不是所有 Android 资源的计数。
+
+独立子 Engine 只注册电池插件与测试观察者，避免销毁主测试执行器。ResourceHost.recreate() 必须更换 Activity，保持子 Engine 和登记；结束该宿主仍有 Dart 消费者，此时不应注销。销毁子 Engine 后必须收到 engineDetach 且接收器归零。默认全程为 22 次注册、22 次注销，峰值 1。isolated 指独立测试 EventChannel 的旧 sink 数据、错误、结束信号未抢在新监听的首条有效值之前交付，并非伪造系统电池广播。
+
+### 可选 AVD 读数对照
+
+只在一次性模拟器上操作；初始电量应可读且非 73。应用目录执行：
+
+```bash
+flutter test --no-pub -r expanded -d <emulator-id> --dart-define=FORGE_LIFECYCLE_TEST=true --dart-define=FORGE_RESOURCE_AVD=true integration_test/android_resources_test.dart
+```
+
+在另一终端对每个 P2B set=N 提示及时执行 `adb -s <emulator-id> shell dumpsys battery set level N`（替换 N，单步等待上限约 8 秒）。73 验证 A 关闭后 B 的新交付，46 验证重建后的子 Engine，62 进入暂停的旧订阅队列，52 为新订阅基线，37 为新变化。最终共享输出必须为 46、52、37，24 次注册与注销平衡。退出或中断均执行 `adb -s <emulator-id> shell dumpsys battery reset`；不得把该流程用于个人手机。
+
+可在非 cycle 的 P2B 检查点输出后抽查同 PID 的系统登记（方法同上，额外停留约 800ms）。观察时只留计数与匿名对应关系。active 是稳定点，opens/closes 是累计数，不能只看某一点。该对照不包含系统杀进程、普通 MainActivity 自动持有子 Engine、真实硬件或堆泄漏证明。专项测试退出后重建普通 Debug 包。
+
 ## 核心交互与 adapter
 
 Windows 真机报告中的开始菜单重启与原生标题栏复核使用以下显式专项，不进入默认 smoke。

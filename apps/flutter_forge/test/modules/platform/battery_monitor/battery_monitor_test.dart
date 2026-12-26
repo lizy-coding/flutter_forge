@@ -78,6 +78,41 @@ class FakeBattery extends FlutterBattery {
 }
 
 void main() {
+  test(
+    'an older refresh cannot roll back a live reading delivered while it waits',
+    () async {
+      final battery = FakeBattery();
+      final session = BatterySession(battery);
+      addTearDown(battery.source.close);
+      addTearDown(session.dispose);
+      await session.initialize();
+      final pending = battery.pending =
+          Completer<BatteryOutcome<BatterySnapshot>>();
+      final refresh = session.refresh();
+      await pumpEventQueue();
+      expect(battery.reads, 2);
+      battery.source.add({
+        'type': 'BATTERY_INFO',
+        'sample': 'info',
+        'availability': 'available',
+        'level': 73,
+      });
+      await pumpEventQueue();
+      expect(session.level, 73);
+      pending.complete(
+        BatteryOutcome.available(
+          BatterySnapshot(sample: BatterySample.info, level: 52),
+        ),
+      );
+      await refresh;
+      expect(session.level, 73);
+      expect(session.history.single.value!.level, 73);
+      battery.pending = null;
+      await session.refresh();
+      expect(session.level, 52);
+    },
+  );
+
   test('late read does not update disposed session', () async {
     final battery = FakeBattery()..pending = Completer();
     final session = BatterySession(battery);
@@ -406,6 +441,51 @@ void main() {
       await battery.source.close();
     });
   }
+
+  testWidgets('停止后保留并标记上次读数，单次刷新不重启监听', (tester) async {
+    await tester.runAsync(() async {
+      final battery = FakeBattery();
+      await tester.pumpWidget(
+        MaterialApp(home: BatteryMonitorEntry(battery: battery)),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(String label) async {
+        final button = find.text(label);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await Future<void>.delayed(Duration.zero);
+        await tester.pumpAndSettle();
+      }
+
+      final hint = find.textContaining('上次读取');
+      expect(hint, findsNothing);
+      battery.source.add({
+        'type': 'BATTERY_INFO',
+        'sample': 'info',
+        'availability': 'available',
+        'level': 73,
+      });
+      await Future<void>.delayed(Duration.zero);
+      await tester.pumpAndSettle();
+      expect(find.text('73%'), findsOneWidget);
+      await tap('停止监听');
+      expect(find.text('73%'), findsOneWidget);
+      expect(hint, findsOneWidget);
+      expect(battery.source.hasListener, isFalse);
+      await tap('刷新电池状态');
+      expect(find.text('52%'), findsOneWidget);
+      expect(hint, findsOneWidget);
+      expect(battery.source.hasListener, isFalse);
+      expect(battery.openedOptions, hasLength(1));
+      await tap('开始监听');
+      expect(hint, findsNothing);
+      expect(battery.source.hasListener, isTrue);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await battery.source.close();
+    });
+  });
 
   testWidgets('compact typed page refreshes and closes observation', (
     tester,

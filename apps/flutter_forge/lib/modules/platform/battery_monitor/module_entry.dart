@@ -46,6 +46,13 @@ class _BatteryMonitorEntryState extends State<BatteryMonitorEntry> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (!session.observing && session.level != null)
+                      Text(
+                        '上次读取 · 未在监听',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
                     Text(
                       session.level == null
                           ? session.statusText
@@ -53,11 +60,7 @@ class _BatteryMonitorEntryState extends State<BatteryMonitorEntry> {
                       style: Theme.of(context).textTheme.headlineLarge,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      session.level == null
-                          ? session.statusText
-                          : session.powerText,
-                    ),
+                    if (session.level != null) Text(session.powerText),
                     if (session.info != null && session.level != null) ...[
                       Text(
                         '温度：${session.info!.temperatureCelsius != null ? '${session.info!.temperatureCelsius!.toStringAsFixed(1)} °C' : '不可用'}',
@@ -81,6 +84,8 @@ class _BatteryMonitorEntryState extends State<BatteryMonitorEntry> {
                       icon: const Icon(Icons.refresh),
                       label: const Text('刷新电池状态'),
                     ),
+                    if (!session.observing && session.level != null)
+                      const Text('刷新只读取一次。要自动更新，请点“开始监听”。'),
                   ],
                 ),
               ),

@@ -17,10 +17,13 @@ val releaseSigningConfigured = listOf(
     androidKeyPassword,
 ).all { !it.isNullOrBlank() }
 
-val offlineEdition = (project.findProperty("dart-defines") as String?)
+val forgeDefines = (project.findProperty("dart-defines") as String?)
     ?.split(",")
+    ?.filter { it.isNotBlank() }
     ?.map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
-    ?.contains("FORGE_OFFLINE=true") == true
+    .orEmpty()
+val offlineEdition = "FORGE_OFFLINE=true" in forgeDefines
+val lifecycleTest = "FORGE_LIFECYCLE_TEST=true" in forgeDefines
 
 android {
     namespace = "com.forge.forest"
@@ -65,9 +68,15 @@ android {
     if (offlineEdition) {
         sourceSets.getByName("release").manifest.srcFile("src/offline/AndroidManifest.xml")
     }
+    if (lifecycleTest) {
+        sourceSets.getByName("debug").manifest.srcFile("src/lifecycleTest/AndroidManifest.xml")
+    }
 }
 
 kotlin {
+    if (lifecycleTest) {
+        sourceSets.getByName("debug").kotlin.srcDir("src/lifecycleTest/kotlin")
+    }
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }

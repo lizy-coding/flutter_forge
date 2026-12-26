@@ -15,6 +15,8 @@ class BatterySession extends ChangeNotifier {
   StreamSubscription<BatteryOutcome<BatterySnapshot>>? _subscription;
   String? streamError;
   int eventCount = 0;
+  int _powerRevision = 0;
+  int _healthRevision = 0;
   bool loading = false;
   bool _disposed = false;
 
@@ -153,13 +155,18 @@ class BatterySession extends ChangeNotifier {
     final sample = capabilities!.supports(BatterySample.info)
         ? BatterySample.info
         : BatterySample.level;
+    // A live sample arriving during the read supersedes the in-flight poll.
+    final powerRevision = _powerRevision;
     final result = await battery.read(sample: sample);
     if (_disposed) return;
-    reading = result;
-    levelReading = null;
+    if (powerRevision == _powerRevision) {
+      reading = result;
+      levelReading = null;
+    }
     if (capabilities!.supports(BatterySample.health)) {
+      final healthRevision = _healthRevision;
       final result = await battery.read(sample: BatterySample.health);
-      if (_disposed) return;
+      if (_disposed || healthRevision != _healthRevision) return;
       healthReading = result;
     } else {
       healthReading = BatteryOutcome.state(
@@ -172,6 +179,7 @@ class BatterySession extends ChangeNotifier {
   }
 
   Future<void> _open() async {
+    if (_disposed) return;
     if (!modeSupported ||
         samples.isEmpty ||
         !samples.every(selectableSamples.contains)) {
@@ -199,9 +207,13 @@ class BatterySession extends ChangeNotifier {
       streamError = '${_status(opened.status)}：${opened.reason!.code}';
       return;
     }
-    _observation = opened.value;
-    _subscription = _observation!.events.listen((result) {
-      if (_disposed || result.status == BatteryStatus.pending) return;
+    final owner = _observation = opened.value!;
+    _subscription = owner.events.listen((result) {
+      if (_disposed ||
+          !identical(owner, _observation) ||
+          result.status == BatteryStatus.pending) {
+        return;
+      }
       eventCount++;
       _history.insert(0, result);
       if (_history.length > 20) _history.removeLast();
@@ -211,13 +223,16 @@ class BatterySession extends ChangeNotifier {
       } else {
         streamError = null;
         if (result.sample == BatterySample.health) {
+          _healthRevision++;
           healthReading = result;
         } else if (result.sample == BatterySample.level &&
             result.isAvailable &&
             reading?.isAvailable == true &&
             reading?.sample == BatterySample.info) {
+          _powerRevision++;
           levelReading = result;
         } else {
+          _powerRevision++;
           reading = result;
           levelReading = null;
         }

@@ -172,6 +172,22 @@
       "timeout": 300
     },
     {
+      "id": "android-lifecycle",
+      "kind": "integration",
+      "platforms": ["android"],
+      "targets": ["integration_test/android_lifecycle_test.dart"],
+      "defines": ["FORGE_LIFECYCLE_TEST=true"],
+      "timeout": 240
+    },
+    {
+      "id": "android-resources",
+      "kind": "integration",
+      "platforms": ["android"],
+      "targets": ["integration_test/android_resources_test.dart"],
+      "defines": ["FORGE_LIFECYCLE_TEST=true"],
+      "timeout": 240
+    },
+    {
       "id": "battery",
       "kind": "integration",
       "platforms": [
