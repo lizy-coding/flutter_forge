@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'package:file_picker_bridge/file_picker_bridge.dart';
 import 'package:gcode_core/gcode_core.dart';
 
-import '../data/bounded_gcode_reader.dart' show gcodeFileError;
+import '../data/bounded_gcode_reader.dart'
+    show GcodeDocumentRead, gcodeFileError;
 
 const _kDefaultSample = '''
 ; Flutter G-code visualizer sample
@@ -51,6 +51,10 @@ class GcodePlayerController extends ChangeNotifier {
   Completer<void>? _loadCompletion;
   bool _disposed = false;
   bool _picking = false;
+  GcodeDocumentRead? _reading;
+  bool get readingDocument => _reading != null;
+
+  void cancelDocumentRead() => _reading?.cancel();
 
   static Stream<GcodeLoadSnapshot> _defaultLoadSnapshots(
     GcodeLineReader reader,
@@ -133,6 +137,7 @@ class GcodePlayerController extends ChangeNotifier {
 
   void updateSource(String value) {
     if (_disposed) return;
+    cancelDocumentRead();
     _source = value;
     notifyListeners();
   }
@@ -161,7 +166,7 @@ class GcodePlayerController extends ChangeNotifier {
   Future<String?> pickFilePathAndLoad() async {
     if (_disposed || _picking) return null;
     _picking = true;
-    final generation = _parseGeneration;
+    var generation = _parseGeneration;
     _loadMessage = '打开文件选择器';
     _addLog(_loadMessage);
     notifyListeners();
@@ -173,35 +178,51 @@ class GcodePlayerController extends ChangeNotifier {
         message: '选择用于解析和绘制刀路的 G-code 文件',
       );
       if (_disposed || generation != _parseGeneration) return null;
-      final path = pickedFile?.path;
-      if (path == null || path.trim().isEmpty) {
+      if (pickedFile == null) {
+        if (_loadStage == GcodeLoadStage.failed) {
+          _loadStage = _parseResult == null
+              ? GcodeLoadStage.idle
+              : GcodeLoadStage.ready;
+        }
         _loadMessage = '已取消选择文件';
         _addLog(_loadMessage);
         notifyListeners();
         return null;
       }
 
+      if (!pickedFile.hasLocalPath) {
+        generation = ++_parseGeneration;
+        _cancelLoad();
+        final reading = _reading = GcodeDocumentRead();
+        _loadStage = GcodeLoadStage.reading;
+        _loadMessage = '读取所选文档（上限 1 MiB）';
+        notifyListeners();
+        final text = await reading.read(pickedFile);
+        if (_disposed || generation != _parseGeneration) return null;
+        _reading = null;
+        if (text == null) {
+          _loadStage = _parseResult == null
+              ? GcodeLoadStage.idle
+              : GcodeLoadStage.ready;
+          _loadMessage = '已取消读取';
+          notifyListeners();
+          return null;
+        }
+        _source = text;
+        _importRevision++;
+        await parse();
+        // A document handle cannot be reused in the manual path field.
+        return null;
+      }
+      final path = pickedFile.path;
       final load = loadFilePath(path);
       final loadGeneration = _parseGeneration;
       await load;
       if (_disposed || loadGeneration != _parseGeneration) return null;
       return FileGcodeLineReader.normalizePath(path);
-    } on PlatformException {
-      if (_disposed || generation != _parseGeneration) return null;
-      _loadStage = GcodeLoadStage.failed;
-      _loadMessage = '无法打开文件选择器，请重新选择文件。';
-      _addLog(_loadMessage);
-      notifyListeners();
-      return null;
-    } on MissingPluginException {
-      if (_disposed || generation != _parseGeneration) return null;
-      _loadStage = GcodeLoadStage.failed;
-      _loadMessage = '当前平台未实现文件选择器';
-      _addLog(_loadMessage);
-      notifyListeners();
-      return null;
     } catch (error) {
       if (_disposed || generation != _parseGeneration) return null;
+      _reading = null;
       _loadStage = GcodeLoadStage.failed;
       _loadMessage = gcodeFileError(error);
       _addLog(_loadMessage);
@@ -336,6 +357,8 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void _cancelLoad() {
+    _reading?.cancel();
+    _reading = null;
     final subscription = _loadSubscription;
     final completion = _loadCompletion;
     _loadSubscription = null;

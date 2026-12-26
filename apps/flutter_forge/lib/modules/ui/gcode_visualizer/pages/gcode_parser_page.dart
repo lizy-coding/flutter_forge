@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:file_picker_bridge/file_picker_bridge.dart';
 import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,9 +8,17 @@ import '../data/bounded_gcode_reader.dart';
 import '../domain/spatial_program.dart';
 
 class GcodeParserPage extends StatefulWidget {
-  const GcodeParserPage({super.key, this.filePicker, this.notice});
+  const GcodeParserPage({
+    super.key,
+    this.filePicker,
+    this.notice,
+    this.openPlanar,
+    this.openSpatial,
+  });
   final FilePickerService? filePicker;
   final String? notice;
+  final ValueChanged<String>? openPlanar;
+  final ValueChanged<String>? openSpatial;
 
   @override
   State<GcodeParserPage> createState() => _GcodeParserPageState();
@@ -18,25 +28,37 @@ class _GcodeParserPageState extends State<GcodeParserPage> {
   final _input = TextEditingController(text: spatialSample);
   SpatialProgram? _program = SpatialProgramParser().parse(spatialSample);
   bool _busy = false;
+  GcodeDocumentRead? _reading;
   String? _error;
 
   @override
   void dispose() {
+    _reading?.cancel();
     _input.dispose();
     super.dispose();
   }
 
   void _parse([String? source]) {
     if (source != null) _input.text = source;
+    final text = _input.text;
+    FocusScope.of(context).unfocus();
     setState(() {
+      if (text.length > maxGcodeFileBytes ||
+          utf8.encode(text).length > maxGcodeFileBytes) {
+        _program = null;
+        _error = '输入超过 1 MiB，请缩短源码后重试。';
+        return;
+      }
       _error = null;
-      _program = SpatialProgramParser().parse(
-        _input.text.replaceAll(RegExp(r'\r\n?'), '\n'),
-      );
+      _program = SpatialProgramParser().parse(_normalizedSource);
     });
   }
 
+  String get _normalizedSource =>
+      _input.text.replaceAll(RegExp(r'\r\n?'), '\n');
+
   Future<void> _pick() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -47,19 +69,23 @@ class _GcodeParserPageState extends State<GcodeParserPage> {
             allowedExtensions: const ['gcode', 'gco', 'nc', 'ngc', 'txt'],
           );
       if (!mounted || file == null) return;
-      final source = await readBoundedGcodeBytes(
-        file.openRead(maxGcodeFileBytes + 1),
-      );
-      if (mounted) _parse(source);
+      final reading = GcodeDocumentRead();
+      setState(() => _reading = reading);
+      final source = await reading.read(file);
+      if (mounted && source != null) _parse(source);
     } catch (error) {
       if (mounted) {
         setState(() {
           _error = gcodeFileError(error);
-          _program = null;
         });
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _reading = null;
+          _busy = false;
+        });
+      }
     }
   }
 
@@ -100,8 +126,14 @@ class _GcodeParserPageState extends State<GcodeParserPage> {
               child: const Text('解析'),
             ),
             OutlinedButton(
-              onPressed: _busy ? null : _pick,
-              child: Text(_busy ? '读取中' : '读取文件'),
+              onPressed: _reading?.cancel ?? (_busy ? null : _pick),
+              child: Text(
+                _reading != null
+                    ? '取消读取'
+                    : _busy
+                    ? '读取中'
+                    : '读取文件',
+              ),
             ),
             TextButton(
               onPressed: _busy ? null : () => _parse(spatialSample),
@@ -110,7 +142,10 @@ class _GcodeParserPageState extends State<GcodeParserPage> {
           ],
         ),
         const SizedBox(height: 12),
-        if (_error case final String error) Text(error),
+        if (_error case final String error) ...[
+          Text(error),
+          if (_program != null) const Text('未替换源码，下方仍为上次解析结果。'),
+        ],
         if (_program case final SpatialProgram program) ...[
           if (program.diagnostic case final String diagnostic)
             Text(
@@ -120,6 +155,28 @@ class _GcodeParserPageState extends State<GcodeParserPage> {
           Text(
             '${program.complete ? "解析完成" : "解析中止"} · ${program.segments.length} 段 · 路程 ${program.length.toStringAsFixed(2)} mm',
           ),
+          if (program.complete &&
+              program.segments.isNotEmpty &&
+              !_busy &&
+              _error == null &&
+              (widget.openPlanar != null || widget.openSpatial != null)) ...[
+            const Text('复用当前源码。二维核心独立解析 XY，忽略 Z 高度，路程与三维结果可能不同。'),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (widget.openPlanar case final open?)
+                  OutlinedButton(
+                    onPressed: () => open(_normalizedSource),
+                    child: const Text('预览二维刀路'),
+                  ),
+                if (widget.openSpatial case final open?)
+                  OutlinedButton(
+                    onPressed: () => open(_normalizedSource),
+                    child: const Text('预览三维空间'),
+                  ),
+              ],
+            ),
+          ],
           if (program.segments.isNotEmpty)
             SizedBox(
               height: 220,

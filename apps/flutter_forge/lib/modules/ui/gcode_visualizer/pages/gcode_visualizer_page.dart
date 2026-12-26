@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:file_picker_bridge/file_picker_bridge.dart';
 
 // gcode_core v0.3.0 still uses the SDK Material widget types.
 // ignore: deprecated_member_use
@@ -10,11 +11,20 @@ import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
 import 'package:gcode_core/gcode_core.dart';
 
 import '../widgets/current_segment_inspector.dart';
+import '../widgets/gcode_document_viewport.dart';
 import '../widgets/gcode_editor_panel.dart';
 import '../state/gcode_player_controller.dart';
 
 class GcodeVisualizerPage extends StatefulWidget {
-  const GcodeVisualizerPage({super.key});
+  const GcodeVisualizerPage({
+    super.key,
+    this.initialSource,
+    this.documentPickerOnly = false,
+    this.filePicker,
+  });
+  final FilePickerService? filePicker;
+  final String? initialSource;
+  final bool documentPickerOnly;
 
   @override
   State<GcodeVisualizerPage> createState() => _GcodeVisualizerPageState();
@@ -28,7 +38,13 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
   @override
   void initState() {
     super.initState();
-    _controller = GcodePlayerController(vsync: this);
+    _controller = GcodePlayerController(
+      vsync: this,
+      filePicker: widget.filePicker,
+    );
+    if (widget.initialSource case final source?) {
+      _controller.updateSource(source);
+    }
     unawaited(_controller.parse());
   }
 
@@ -103,22 +119,7 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 2,
-                    child: SizedBox(
-                      height: 320,
-                      child: ListenableBuilder(
-                        listenable: _controller.playback,
-                        builder: (context, _) => GcodeCanvas(
-                          segments: _controller.segments,
-                          bounds: _controller.bounds,
-                          progress: _controller.progress,
-                          errorCount: _controller.errorCount,
-                          commandCount: _controller.totalCommands,
-                        ),
-                      ),
-                    ),
-                  ),
+                  Expanded(flex: 2, child: _canvas(320)),
                   const SizedBox(width: 12),
                   Expanded(child: _buildRightPanel(context)),
                 ],
@@ -126,19 +127,7 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
             else
               Column(
                 children: [
-                  SizedBox(
-                    height: 280,
-                    child: ListenableBuilder(
-                      listenable: _controller.playback,
-                      builder: (context, _) => GcodeCanvas(
-                        segments: _controller.segments,
-                        bounds: _controller.bounds,
-                        progress: _controller.progress,
-                        errorCount: _controller.errorCount,
-                        commandCount: _controller.totalCommands,
-                      ),
-                    ),
-                  ),
+                  _canvas(280),
                   const SizedBox(height: 12),
                   _buildRightPanel(context),
                 ],
@@ -146,6 +135,29 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
           ],
         );
       },
+    );
+  }
+
+  Widget _canvas(double height) {
+    Widget view(ValueChanged<Object>? onError) => ListenableBuilder(
+      listenable: _controller.playback,
+      builder: (context, _) => GcodeCanvas(
+        segments: _controller.segments,
+        bounds: _controller.bounds,
+        progress: _controller.progress,
+        errorCount: _controller.errorCount,
+        commandCount: _controller.totalCommands,
+        onError: onError,
+      ),
+    );
+    return SizedBox(
+      height: height,
+      child: widget.documentPickerOnly && _controller.segments.isNotEmpty
+          ? GcodeDocumentViewport(
+              key: ObjectKey(_controller.segments),
+              buildCanvas: view,
+            )
+          : view(null),
     );
   }
 
@@ -159,6 +171,10 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
           streamingFile: _controller.streamingFile,
           onParse: _onParse,
           onLoadFilePath: _onLoadFilePath,
+          documentPickerOnly: widget.documentPickerOnly,
+          cancelRead: _controller.readingDocument
+              ? _controller.cancelDocumentRead
+              : null,
           onPickFilePath: _onPickFilePath,
           onResetSample: _onResetSample,
           errorCount: _controller.errorCount,

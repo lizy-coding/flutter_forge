@@ -6,6 +6,8 @@ class GcodeEditorPanel extends StatefulWidget {
     required this.initialText,
     required this.importRevision,
     required this.streamingFile,
+    this.documentPickerOnly = false,
+    this.cancelRead,
     required this.onParse,
     required this.onLoadFilePath,
     required this.onPickFilePath,
@@ -22,6 +24,8 @@ class GcodeEditorPanel extends StatefulWidget {
   final String initialText;
   final int importRevision;
   final bool streamingFile;
+  final bool documentPickerOnly;
+  final VoidCallback? cancelRead;
   final VoidCallback onParse;
   final ValueChanged<String> onLoadFilePath;
   final Future<String?> Function() onPickFilePath;
@@ -158,14 +162,28 @@ class GcodeEditorPanelState extends State<GcodeEditorPanel> {
             ),
           ),
           const Divider(height: 1),
-          _GcodeFilePathInput(
-            onLoadFilePath: widget.onLoadFilePath,
-            onPickFilePath: widget.onPickFilePath,
-          ),
+          if (widget.documentPickerOnly)
+            OutlinedButton.icon(
+              onPressed: widget.cancelRead ?? widget.onPickFilePath,
+              icon: Icon(
+                widget.cancelRead == null
+                    ? Icons.folder_open
+                    : Icons.cancel_outlined,
+              ),
+              label: Text(
+                widget.cancelRead == null ? '选择文件（上限 1 MiB）' : '取消读取',
+              ),
+            )
+          else
+            _GcodeFilePathInput(
+              onLoadFilePath: widget.onLoadFilePath,
+              onPickFilePath: widget.onPickFilePath,
+            ),
           Padding(
             padding: const EdgeInsets.all(8),
             child: TextField(
               controller: _controller,
+              onChanged: (_) => widget.cancelRead?.call(),
               maxLines: 8,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
               decoration: InputDecoration(

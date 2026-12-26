@@ -18,7 +18,7 @@ class GcodeHostPage extends StatefulWidget {
 }
 
 class _GcodeHostPageState extends State<GcodeHostPage> {
-  late final _android = widget.probe();
+  late final _android = Future<AndroidGpuHost>.sync(widget.probe);
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +45,10 @@ class _GcodeHostPageState extends State<GcodeHostPage> {
         if (snapshot.data == AndroidGpuHost.eligible) {
           return const GcodeTopicPage(advanced: false);
         }
-        return const GcodeParserPage(
-          notice: '未确认绘制条件，已启用解析。绘制需要 Android 10+、ARM64 和 Flutter GPU。',
+        return GcodeParserPage(
+          notice: snapshot.data == AndroidGpuHost.unsupported
+              ? '系统版本或架构不符合绘制要求，仍可解析。绘制需要 Android 10+、ARM64 和 Flutter GPU。'
+              : '未确认绘制条件，已启用解析。绘制需要 Android 10+、ARM64 和 Flutter GPU。',
         );
       },
     );

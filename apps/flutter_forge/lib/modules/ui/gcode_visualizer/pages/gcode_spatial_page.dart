@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:file_picker_bridge/file_picker_bridge.dart';
 import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
@@ -9,7 +8,13 @@ import '../widgets/spatial_scene_view.dart';
 export '../widgets/spatial_scene_view.dart' show SpatialSceneFactory;
 
 class GcodeSpatialPage extends StatefulWidget {
-  const GcodeSpatialPage({super.key, this.createScene, this.filePicker});
+  const GcodeSpatialPage({
+    super.key,
+    this.createScene,
+    this.filePicker,
+    this.initialSource = spatialSample,
+  });
+  final String initialSource;
   final SpatialSceneFactory? createScene;
   final FilePickerService? filePicker;
   @override
@@ -19,8 +24,9 @@ class GcodeSpatialPage extends StatefulWidget {
 class _GcodeSpatialPageState extends State<GcodeSpatialPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final SpatialPlaybackController _controller;
-  final _source = TextEditingController(text: spatialSample);
+  late final _source = TextEditingController(text: widget.initialSource);
   bool _picking = false;
+  GcodeDocumentRead? _reading;
   String? _fileError;
   int _pickGeneration = 0;
 
@@ -28,11 +34,15 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _controller = SpatialPlaybackController(vsync: this);
+    _controller = SpatialPlaybackController(
+      vsync: this,
+      initialSource: widget.initialSource,
+    );
   }
 
   void _parse() {
     ++_pickGeneration;
+    _reading?.cancel();
     _fileError = null;
     _controller.load(_source.text);
     setState(() {});
@@ -41,15 +51,20 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
   Future<void> _pick() async {
     if (_picking) return;
     final generation = ++_pickGeneration;
-    setState(() => _picking = true);
+    setState(() {
+      _picking = true;
+      _fileError = null;
+    });
     try {
       final picked = await (widget.filePicker ?? createFilePickerService())
           .pickFile(allowedExtensions: const ['gcode', 'nc', 'ngc', 'txt']);
-      if (!mounted || generation != _pickGeneration || picked?.path == null) {
+      if (!mounted || generation != _pickGeneration || picked == null) {
         return;
       }
-      final text = await readBoundedGcodeFile(picked!.path);
-      if (!mounted || generation != _pickGeneration) return;
+      final reading = GcodeDocumentRead();
+      setState(() => _reading = reading);
+      final text = await reading.read(picked);
+      if (!mounted || generation != _pickGeneration || text == null) return;
       _source.text = text;
       _parse();
     } catch (error) {
@@ -57,7 +72,12 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
         setState(() => _fileError = gcodeFileError(error));
       }
     } finally {
-      if (mounted) setState(() => _picking = false);
+      if (mounted) {
+        setState(() {
+          _reading = null;
+          _picking = false;
+        });
+      }
     }
   }
 
@@ -75,6 +95,7 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
   @override
   void dispose() {
     ++_pickGeneration;
+    _reading?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _source.dispose();
@@ -197,6 +218,10 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
       TextField(
         key: const Key('spatial-source'),
         controller: _source,
+        onChanged: (_) {
+          ++_pickGeneration;
+          _reading?.cancel();
+        },
         minLines: 8,
         maxLines: 12,
         style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
@@ -223,8 +248,14 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
             child: const Text('恢复立体示例'),
           ),
           OutlinedButton(
-            onPressed: _picking ? null : () => unawaited(_pick()),
-            child: Text(_picking ? '读取中' : '读取文件'),
+            onPressed: _reading?.cancel ?? (_picking ? null : _pick),
+            child: Text(
+              _reading != null
+                  ? '取消读取'
+                  : _picking
+                  ? '读取中'
+                  : '读取文件',
+            ),
           ),
         ],
       ),

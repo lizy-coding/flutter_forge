@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:file_picker_bridge/file_picker_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_forge_app/shared/learning/learning_scaffold.dart';
 import 'gcode_comparison_page.dart';
@@ -11,11 +12,13 @@ class GcodeTopicPage extends StatelessWidget {
   const GcodeTopicPage({
     super.key,
     this.advanced = true,
+    this.filePicker,
     this.createScene,
     this.projectionViewBuilder,
     this.rasterCanvasBuilder,
   });
   final bool advanced;
+  final FilePickerService? filePicker;
   final SpatialSceneFactory? createScene;
   final ProjectionViewBuilder? projectionViewBuilder;
   final RasterCanvasBuilder? rasterCanvasBuilder;
@@ -30,7 +33,10 @@ class GcodeTopicPage extends StatelessWidget {
       children: [
         const Text('中文实验 · 按能力分入口 · 用同源样例做横向对照'),
         const SizedBox(height: 8),
-        if (!advanced) const Text('本机开放解析、二维刀路和三维空间。曝光光栅与同源对比仅在 macOS 开放。'),
+        if (!advanced)
+          const Text(
+            '本机通过系统和架构检查。可先解析文件，再预览二维、三维。实际绘制取决于 GPU 初始化，曝光光栅与同源对比仅在 macOS 开放。',
+          ),
         if (advanced)
           const Text('从平面轨迹到曝光数据和空间运动，分别观察解析语义、渲染方式与播放策略。实验结果不等于机床执行或材料仿真。'),
         const SizedBox(height: 16),
@@ -45,7 +51,10 @@ class GcodeTopicPage extends StatelessWidget {
                 Icons.route,
                 '二维刀路',
                 '沿用二维核心解析与 XY 绘制，观察指令、轨迹和播放。',
-                const GcodeVisualizerPage(),
+                GcodeVisualizerPage(
+                  documentPickerOnly: !advanced,
+                  filePicker: filePicker,
+                ),
               ),
               if (advanced)
                 (
@@ -60,7 +69,10 @@ class GcodeTopicPage extends StatelessWidget {
                 Icons.view_in_ar,
                 '三维空间',
                 'XYZ 直线子集、单位与坐标模式、三视图、刀头和源行定位。',
-                GcodeSpatialPage(createScene: createScene),
+                GcodeSpatialPage(
+                  createScene: createScene,
+                  filePicker: filePicker,
+                ),
               ),
               if (advanced)
                 (
@@ -78,7 +90,29 @@ class GcodeTopicPage extends StatelessWidget {
                 Icons.code,
                 '解析实验',
                 '读取或粘贴源码，查看逐行终点、路程与诊断。',
-                const GcodeParserPage(),
+                GcodeParserPage(
+                  filePicker: filePicker,
+                  openPlanar: advanced
+                      ? null
+                      : (source) => _open(
+                          context,
+                          GcodeVisualizerPage(
+                            initialSource: source,
+                            documentPickerOnly: true,
+                            filePicker: filePicker,
+                          ),
+                        ),
+                  openSpatial: advanced
+                      ? null
+                      : (source) => _open(
+                          context,
+                          GcodeSpatialPage(
+                            initialSource: source,
+                            createScene: createScene,
+                            filePicker: filePicker,
+                          ),
+                        ),
+                ),
               ),
             ];
             return Wrap(
