@@ -34,23 +34,42 @@ class NotificationSession extends ChangeNotifier {
   }
 
   final List<String> logs = [];
+  bool _probeFailed = false;
+
+  bool get canPost =>
+      !_closed &&
+      !loading &&
+      capabilities?.postingSupported == true &&
+      permissionState != NotificationPermissionState.denied &&
+      permissionState != NotificationPermissionState.unavailable &&
+      (!capabilities!.permissionQuerySupported || permissionState != null);
+
+  bool get canCancel =>
+      !_closed && !loading && capabilities?.cancelSupported == true;
 
   Future<void> initialize() async {
     if (_closed || loading) return;
     final epoch = ++_epoch;
     loading = true;
+    _probeFailed = false;
+    capabilities = null;
+    permissionState = null;
     notifyListeners();
     try {
       final result = await _owned(_notifications.queryCapabilities());
       if (!_current(epoch)) return;
       capabilities = result;
-      if (capabilities!.permissionQuerySupported) {
-        final outcome = await _owned(_notifications.queryPermissionState());
-        if (!_current(epoch)) return;
-        permissionState = outcome.isAvailable ? outcome.value : null;
-      }
+      if (result.permissionQuerySupported) await _readPermission(epoch);
     } on _SessionClosed {
       return;
+    } catch (_) {
+      if (_current(epoch)) {
+        if (capabilities == null) {
+          _probeFailed = true;
+        } else {
+          permissionState = NotificationPermissionState.unavailable;
+        }
+      }
     } finally {
       if (_current(epoch)) {
         loading = false;
@@ -59,17 +78,32 @@ class NotificationSession extends ChangeNotifier {
     }
   }
 
+  Future<void> _readPermission(int epoch) async {
+    final outcome = await _owned(_notifications.queryPermissionState());
+    if (!_current(epoch)) return;
+    permissionState = switch (outcome.status) {
+      NotificationStatus.permissionDenied => NotificationPermissionState.denied,
+      NotificationStatus.available => outcome.value,
+      _ => NotificationPermissionState.unavailable,
+    };
+  }
+
   String get permissionText {
+    if (_probeFailed) return '通知能力查询失败，请重新查询后再操作。';
+    if (capabilities == null) return '正在查询通知能力…';
+    if (!capabilities!.postingSupported) return '当前环境不支持通知投递，其他模块仍可使用。';
     final state = permissionState;
     if (state == null) {
-      return '授权状态不可用（capability=${capabilities?.permissionQuerySupported ?? false}）';
+      return capabilities!.permissionQuerySupported
+          ? '授权状态未知，请重新查询。'
+          : '平台不提供授权查询，投递结果以系统回执为准。';
     }
     return switch (state) {
       NotificationPermissionState.granted => '已授权：系统可受理投递；实际展示取决于系统设置',
-      NotificationPermissionState.denied => '已拒绝：投递会返回 permissionDenied',
+      NotificationPermissionState.denied => '已拒绝，投递已停用。更改系统设置后请重新查询。',
       NotificationPermissionState.notDetermined => '未决定：请求授权时由系统决定是否显示询问',
       NotificationPermissionState.provisional => '临时授权：通知静默展示',
-      NotificationPermissionState.unavailable => '授权状态不可用',
+      NotificationPermissionState.unavailable => '授权状态不可用，投递已停用，请重新查询。',
     };
   }
 
@@ -100,13 +134,20 @@ class NotificationSession extends ChangeNotifier {
       );
       if (outcome.isAvailable) {
         permissionState = outcome.value;
+      } else if (capabilities!.permissionQuerySupported) {
+        await _readPermission(epoch);
       } else {
-        final refreshed = await _owned(_notifications.queryPermissionState());
-        if (!_current(epoch)) return;
-        permissionState = refreshed.isAvailable ? refreshed.value : null;
+        permissionState = outcome.status == NotificationStatus.permissionDenied
+            ? NotificationPermissionState.denied
+            : NotificationPermissionState.unavailable;
       }
     } on _SessionClosed {
       return;
+    } catch (_) {
+      if (_current(epoch)) {
+        permissionState = NotificationPermissionState.unavailable;
+        logs.add('授权请求异常，请重新查询系统状态。');
+      }
     } finally {
       if (_current(epoch)) {
         loading = false;
@@ -117,6 +158,8 @@ class NotificationSession extends ChangeNotifier {
 
   Future<void> post(String title, String body) async {
     if (_closed || loading) return;
+    if (capabilities == null && !_probeFailed) await initialize();
+    if (!canPost) return;
     final epoch = ++_epoch;
     loading = true;
     notifyListeners();
@@ -128,12 +171,17 @@ class NotificationSession extends ChangeNotifier {
       if (outcome.isAvailable) {
         logs.add('系统已受理通知（不保证可见） id=${outcome.value!.id}');
       } else {
+        if (outcome.status == NotificationStatus.permissionDenied) {
+          permissionState = NotificationPermissionState.denied;
+        }
         logs.add(
           '投递失败 ${outcome.status.name}（${outcome.reason?.code ?? 'unspecified_reason'}）',
         );
       }
     } on _SessionClosed {
       return;
+    } catch (_) {
+      if (_current(epoch)) logs.add('投递结果未知，请先核对通知中心，未自动重试。');
     } finally {
       if (_current(epoch)) {
         loading = false;
@@ -144,6 +192,8 @@ class NotificationSession extends ChangeNotifier {
 
   Future<void> cancel(String id) async {
     if (_closed || loading || id.trim().isEmpty) return;
+    if (capabilities == null && !_probeFailed) await initialize();
+    if (!canCancel) return;
     final epoch = ++_epoch;
     loading = true;
     notifyListeners();
@@ -157,6 +207,8 @@ class NotificationSession extends ChangeNotifier {
       );
     } on _SessionClosed {
       return;
+    } catch (_) {
+      if (_current(epoch)) logs.add('撤回结果未知，请先核对通知中心，未自动重试。');
     } finally {
       if (_current(epoch)) {
         loading = false;

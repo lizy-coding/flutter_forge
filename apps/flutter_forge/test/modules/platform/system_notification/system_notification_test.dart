@@ -49,7 +49,101 @@ class FakeNotificationPlatform extends ForgeNotificationPlatform {
 ForgeNotifications fakeBridge(FakeNotificationPlatform platform) =>
     ForgeNotifications(platform: platform);
 
+class _FlakyNotifications extends FakeNotificationPlatform {
+  bool queryThrows = false;
+  bool postThrows = false;
+
+  @override
+  Future<NotificationCapabilities> queryCapabilities() async {
+    if (queryThrows) throw StateError('private-adapter-data');
+    return super.queryCapabilities();
+  }
+
+  @override
+  Future<ForgeNotificationOutcome<PostedNotification>> post(
+    NotificationContent content,
+  ) async {
+    if (postThrows) throw StateError('private-adapter-data');
+    return super.post(content);
+  }
+}
+
 void main() {
+  test(
+    'T2-08 revoked or absent capability cannot reuse an old grant',
+    () async {
+      final fake = FakeNotificationPlatform()
+        ..state = NotificationPermissionState.granted;
+      final s = NotificationSession(fakeBridge(fake));
+      addTearDown(s.dispose);
+      await s.initialize();
+      await s.post('allowed', 'local');
+      expect(fake.postedContent, hasLength(1));
+      fake.state = NotificationPermissionState.denied;
+      await s.initialize();
+      await s.post('denied', 'local');
+      expect(s.permissionText, contains('已拒绝'));
+      expect(fake.postedContent, hasLength(1));
+      await s.cancel('n-1');
+      expect(fake.cancelledIds, ['n-1']);
+      fake.capabilities = const NotificationCapabilities.none();
+      await s.initialize();
+      expect(s.permissionState, isNull);
+      expect(s.permissionText, contains('不支持'));
+      await s.post('unsupported', 'local');
+      await s.cancel('n-1');
+      expect(fake.postedContent, hasLength(1));
+      expect(fake.cancelledIds, ['n-1']);
+    },
+  );
+
+  testWidgets(
+    'T2-08 failed capability probe degrades and recovers only on explicit retry',
+    (tester) async {
+      final fake = _FlakyNotifications()..queryThrows = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SystemNotificationEntry(notifications: fakeBridge(fake)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('能力查询失败'), findsOneWidget);
+      final post = find.ancestor(
+        of: find.text('投递通知'),
+        matching: find.byWidgetPredicate((w) => w is FilledButton),
+      );
+      expect(tester.widget<FilledButton>(post).onPressed, isNull);
+      fake.queryThrows = false;
+      fake.state = NotificationPermissionState.granted;
+      await tester.ensureVisible(find.text('重新查询'));
+      await tester.tap(find.text('重新查询'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(post).onPressed, isNotNull);
+      expect(fake.postedContent, isEmpty);
+      expect(find.textContaining('已授权'), findsWidgets);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  test(
+    'T2-08 a throwing post has unknown delivery and never retries by itself',
+    () async {
+      final fake = _FlakyNotifications()..postThrows = true;
+      final session = NotificationSession(fakeBridge(fake));
+      addTearDown(session.dispose);
+      await session.initialize();
+      await session.post('test', 'body');
+      expect(session.loading, isFalse);
+      expect(session.logs.last, contains('投递结果未知'));
+      expect(session.logs.join(), isNot(contains('private-adapter-data')));
+      fake.postThrows = false;
+      await session.initialize();
+      expect(fake.postedContent, isEmpty);
+      await session.post('manual retry', 'body');
+      expect(fake.postedContent.single.title, 'manual retry');
+    },
+  );
   testWidgets('key operation works at 360dp with large text', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 800);

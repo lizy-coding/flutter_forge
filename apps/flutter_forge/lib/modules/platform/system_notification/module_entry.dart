@@ -60,6 +60,10 @@ class _SystemNotificationEntryState extends State<SystemNotificationEntry> {
             const SizedBox(height: 12),
             Text(session.permissionText),
             Text('当前状态：${session.permissionStateName}'),
+            TextButton(
+              onPressed: session.loading ? null : session.initialize,
+              child: const Text('重新查询'),
+            ),
             if (session.loading) const LinearProgressIndicator(),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -82,7 +86,7 @@ class _SystemNotificationEntryState extends State<SystemNotificationEntry> {
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: session.loading
+              onPressed: !session.canPost
                   ? null
                   : () => session.post(
                       _titleController.text.trim(),
@@ -102,7 +106,7 @@ class _SystemNotificationEntryState extends State<SystemNotificationEntry> {
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton(
-                  onPressed: session.loading
+                  onPressed: !session.canCancel
                       ? null
                       : () => session.cancel(_cancelController.text),
                   child: const Text('撤回'),
