@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../module_registry/module_category.dart';
 import '../module_registry/module_entry.dart';
 import 'navigation_policy.dart';
+import 'navigation_session.dart';
 import 'module_search.dart';
 import '../module_registry/app_platform_snapshot.dart';
 import 'desktop_workbench_shell.dart';
@@ -57,11 +58,37 @@ class _AdaptiveAppShellState extends State<AdaptiveAppShell> {
   }
 
   void _goTo(int index) {
-    if (index == 0) {
-      context.go('/');
+    final path = index == 0
+        ? '/'
+        : '/category/${ModuleCategory.values[index - 1].name}';
+    final platform = widget.platform ?? AppPlatformSnapshot.detect();
+    if (platform.hostFamily != AppHostFamily.mobile) {
+      context.go(path);
       return;
     }
-    context.go('/category/${ModuleCategory.values[index - 1].name}');
+    if (path == widget.location) return;
+    // A rail/drawer switch supersedes the return-to-search continuation.
+    NavigationSessionScope.maybeOf(context)?.searchRevision++;
+    FocusScope.of(context).unfocus();
+    final router = GoRouter.of(context);
+    if (path == '/') {
+      router.go('/');
+      return;
+    }
+    // A module may be above a category or directly above home. Leave the
+    // module first so a category switch never stacks two category pages.
+    if (router.canPop() &&
+        isTeachingLocation(widget.location, widget.modules)) {
+      router.pop();
+    }
+    final origin =
+        router.routerDelegate.currentConfiguration.last.matchedLocation;
+    if (origin == path) return;
+    if (origin == '/') {
+      unawaited(router.push<void>(path));
+    } else {
+      unawaited(router.pushReplacement<void>(path));
+    }
   }
 
   Future<void> _showSearch() async {
@@ -263,7 +290,15 @@ class _AdaptiveAppShellState extends State<AdaptiveAppShell> {
                       color: context.forgeColors.desktop
                           ? context.forgeColors.canvas
                           : Colors.transparent,
-                      child: SafeArea(top: false, child: widget.child),
+                      child: SafeArea(
+                        top: false,
+                        child:
+                            platform.hostFamily == AppHostFamily.mobile &&
+                                Router.maybeOf(context)?.backButtonDispatcher !=
+                                    null
+                            ? Builder(builder: _mobileContent)
+                            : widget.child,
+                      ),
                     ),
                   ),
                 ],
@@ -274,6 +309,18 @@ class _AdaptiveAppShellState extends State<AdaptiveAppShell> {
       },
     );
   }
+
+  // The drawer belongs to the outer Scaffold. It must consume Back before
+  // GoRouter can pop a category in the inner ShellRoute navigator.
+  Widget _mobileContent(BuildContext context) => BackButtonListener(
+    onBackButtonPressed: () async {
+      final scaffold = Scaffold.of(context);
+      if (!scaffold.isDrawerOpen) return false;
+      scaffold.closeDrawer();
+      return true;
+    },
+    child: widget.child,
+  );
 }
 
 Widget _navigationSurface(BuildContext context, Widget child) =>

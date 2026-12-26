@@ -2,7 +2,7 @@ import 'package:flutter_forge_app/l10n/strings.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:genui/genui.dart';
-import 'package:go_router/go_router.dart';
+import 'navigation_session.dart';
 import '../module_registry/module_entry.dart';
 import '../module_registry/app_platform_snapshot.dart';
 import '../shared/genui/model_connection_dialog.dart';
@@ -34,7 +34,7 @@ class _ModuleDiscoveryPanelState extends State<ModuleDiscoveryPanel> {
         modules: widget.modules,
         platform: widget.platform,
         recentPaths: widget.recentPaths,
-        openModule: (path) => context.go(path),
+        openModule: (path) => openLearningPage(context, widget.platform, path),
         // Visitors get the labelled offline replay; the toolbar button swaps
         // in a live model source.
         source: ReplayDiscoverySource(
@@ -56,6 +56,9 @@ class _ModuleDiscoveryPanelState extends State<ModuleDiscoveryPanel> {
 
   Future<void> submit() async {
     if (question.text.trim().isEmpty) return;
+    if (widget.platform.hostFamily == AppHostFamily.mobile) {
+      FocusScope.of(context).unfocus();
+    }
     await session.submit(question.text);
   }
 

@@ -28,6 +28,7 @@ Future<void> showModuleSearch(
   List<ModuleEntry> modules,
 ) async {
   final session = NavigationSessionScope.maybeOf(context);
+  final revision = session?.searchRevision;
   while (true) {
     if (!context.mounted) return;
     final selected = await showSearch<String?>(
@@ -41,6 +42,7 @@ Future<void> showModuleSearch(
     );
     if (selected == null || !context.mounted) return;
     await context.push(selected);
+    if (session?.searchRevision != revision) return;
   }
 }
 

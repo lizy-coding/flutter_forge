@@ -19,6 +19,7 @@ class LearningHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final history = WorkbenchHistoryScope.maybeOf(context)?.recent ?? [];
     final session = NavigationSessionScope.maybeOf(context);
+    final host = platform ?? AppPlatformSnapshot.detect();
     final recent = [
       for (final path in history)
         ...modules.where((module) => module.path == path),
@@ -66,7 +67,8 @@ class LearningHomePage extends StatelessWidget {
                 ),
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/category/${category.name}'),
+              onTap: () =>
+                  openLearningPage(context, host, '/category/${category.name}'),
             ),
           ),
         const SizedBox(height: 28),
@@ -95,14 +97,15 @@ class LearningHomePage extends StatelessWidget {
           ),
         const SizedBox(height: 24),
         ModuleDiscoveryPanel(
+          key: const ValueKey('home-discovery'),
           modules: modules,
-          platform: platform ?? AppPlatformSnapshot.detect(),
+          platform: host,
           recentPaths: history,
         ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => context.go('/about'),
+            onPressed: () => openLearningPage(context, host, '/about'),
             icon: const Icon(Icons.info_outline),
             label: Text(appStrings(context).about),
           ),
