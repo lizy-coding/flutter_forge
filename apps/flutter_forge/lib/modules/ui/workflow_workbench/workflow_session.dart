@@ -17,11 +17,16 @@ class WorkflowSession extends ChangeNotifier {
   Timer? _timer;
   CancelToken? _cancel;
   Future<void>? _execution;
-  bool _polling = false;
+  int? _pollingRevision;
+  int? _claimingGeneration;
   bool _disposed = false;
   bool _submitting = false;
+  bool _cancelOnCreate = false;
   bool connecting = false;
   int _generation = 0;
+  // A connection can outlive many runs, including retries with identical
+  // inputs and repeated selections of the same history item.
+  int _viewRevision = 0;
   int _counter = 0;
   Map<String, dynamic>? definition;
   Map<String, dynamic>? current;
@@ -29,23 +34,29 @@ class WorkflowSession extends ChangeNotifier {
   List<Map<String, dynamic>> history = [];
   String? error;
   bool get connected => _hub != null;
-  bool get busy =>
-      _submitting ||
-      _execution != null ||
+  bool get _activeRun =>
       ['queued', 'running', 'cancelling'].contains(current?['state']);
+  static const _terminalStates = {'succeeded', 'failed', 'cancelled'};
+  bool get busy => _submitting || _execution != null || _activeRun;
   String get state => current?['state'] as String? ?? 'idle';
+  bool _ownsView(int revision) => !_disposed && revision == _viewRevision;
 
   Future<void> connect(WorkflowHubClient hub) async {
-    if (busy || connecting) {
+    if (_disposed || busy || connecting) {
       hub.close();
       return;
     }
     final generation = ++_generation;
+    _viewRevision++;
     connecting = true;
     error = null;
     _notify();
     try {
       final response = await hub.workflows();
+      if (_disposed || generation != _generation) {
+        hub.close();
+        return;
+      }
       final candidates = (response['workflows'] as List).where(
         (row) =>
             row is Map &&
@@ -56,6 +67,16 @@ class WorkflowSession extends ChangeNotifier {
         throw const FormatException('Hub 缺少已支持的文章流程版本。');
       }
       final flow = Map<String, dynamic>.from(candidates.single as Map);
+      // Validate the proposed form before registering or retiring a usable hub.
+      final schema = flow['inputSchema'];
+      if (schema is! Map || schema['properties'] is! Map) {
+        throw const FormatException('Hub 文章流程缺少输入参数定义。');
+      }
+      final properties = schema['properties'] as Map;
+      final defaults = {
+        for (final entry in properties.entries)
+          entry.key as String: (entry.value as Map)['default'],
+      };
       await hub.register(executorId, articleCapabilities);
       if (_disposed || generation != _generation) {
         hub.close();
@@ -65,11 +86,7 @@ class WorkflowSession extends ChangeNotifier {
       _hub?.close();
       _hub = hub;
       definition = flow;
-      final properties = (flow['inputSchema'] as Map)['properties'] as Map;
-      inputs = {
-        for (final entry in properties.entries)
-          entry.key as String: (entry.value as Map)['default'],
-      };
+      inputs = defaults;
       current = null;
       history = [];
       _timer = Timer.periodic(
@@ -97,7 +114,8 @@ class WorkflowSession extends ChangeNotifier {
   Future<void> submit() async {
     final hub = _hub;
     final flow = definition;
-    if (hub == null || flow == null || busy || _disposed) return;
+    if (hub == null || flow == null || busy || connecting || _disposed) return;
+    _viewRevision++;
     _submitting = true;
     error = null;
     _notify();
@@ -112,10 +130,16 @@ class WorkflowSession extends ChangeNotifier {
         Map.of(inputs),
         retryOf: retryOf,
       );
-      if (!_disposed && identical(hub, _hub)) _adopt(run);
+      if (!_disposed && identical(hub, _hub)) {
+        _adopt(run);
+        if (_cancelOnCreate && _activeRun) {
+          await _cancelRun(hub, run['id'] as String);
+        }
+      }
     } catch (e) {
       if (!_disposed) error = _message(e);
     } finally {
+      _cancelOnCreate = false;
       _submitting = false;
       _notify();
     }
@@ -124,39 +148,66 @@ class WorkflowSession extends ChangeNotifier {
 
   Future<void> poll() async {
     final hub = _hub;
-    if (_disposed || hub == null || _polling || connecting) return;
+    if (_disposed || hub == null || connecting || _submitting) return;
     final generation = _generation;
-    _polling = true;
+    var revision = _viewRevision;
+    // A slow status read belongs to its run. Claims, however, acquire a lease
+    // and must remain single-flight across view changes on this connection.
+    if (_pollingRevision == revision || _claimingGeneration == generation) {
+      return;
+    }
+    _pollingRevision = revision;
     try {
       if (_execution == null) {
-        final claim = await hub.claim(executorId);
+        final previousId = current?['id'];
+        _claimingGeneration = generation;
+        final Map<String, dynamic> claim;
+        try {
+          claim = await hub.claim(executorId);
+        } finally {
+          if (_claimingGeneration == generation) _claimingGeneration = null;
+        }
         if (_disposed || generation != _generation) return;
         if (claim.isNotEmpty) {
-          _execution = _execute(hub, claim, generation);
+          final id = claim['id'];
+          final lease = claim['leaseToken'];
+          if (id is! String ||
+              id.trim().isEmpty ||
+              lease is! String ||
+              lease.trim().isEmpty) {
+            throw const FormatException('Hub 未返回有效的运行标识和租约。');
+          }
+          // A cancel or retry may have retired the run we were claiming.
+          final sameRun = current?['id'] == id;
+          if (sameRun && _terminalStates.contains(state)) return;
+          if (!sameRun && id == previousId) return;
+          // Claiming our own queued run must not orphan its cancel response.
+          if (!sameRun) _viewRevision++;
+          revision = _viewRevision;
+          _pollingRevision = revision;
+          _execution = _execute(hub, claim, generation, id, lease);
           unawaited(_execution);
-        } else if (current != null &&
-            ['queued', 'running', 'cancelling'].contains(state)) {
+        } else if (_activeRun) {
+          if (!_ownsView(revision)) return;
           final updated = await hub.run(current!['id'] as String);
-          if (_disposed || generation != _generation) return;
+          if (!_ownsView(revision)) return;
           _adopt(updated);
         }
       } else if (current != null) {
         final updated = await hub.run(current!['id'] as String);
-        if (_disposed || generation != _generation) return;
+        if (!_ownsView(revision)) return;
         _adopt(updated);
-        if (updated['state'] == 'cancelling' ||
-            updated['state'] == 'cancelled') {
-          _cancel?.cancel('hub cancellation');
-        }
       }
       final rows = await hub.history(executorId);
-      if (_disposed || generation != _generation) return;
+      if (!_ownsView(revision)) return;
       history = rows;
     } catch (e) {
-      if (!_disposed && generation == _generation) error = _message(e);
+      if (_ownsView(revision)) error = _message(e);
     } finally {
-      _polling = false;
-      _notify();
+      if (_pollingRevision == revision) {
+        _pollingRevision = null;
+        _notify();
+      }
     }
   }
 
@@ -164,10 +215,10 @@ class WorkflowSession extends ChangeNotifier {
     WorkflowHubClient hub,
     Map<String, dynamic> claim,
     int generation,
+    String id,
+    String lease,
   ) async {
     final token = _cancel = CancelToken();
-    final id = claim['id'] as String;
-    final lease = claim['leaseToken'] as String;
     var sequence = 0;
     _adopt(Map.of(claim)..remove('leaseToken'));
     _notify();
@@ -197,7 +248,7 @@ class WorkflowSession extends ChangeNotifier {
     } catch (e) {
       try {
         final remote = await hub.run(id);
-        if (!['succeeded', 'failed', 'cancelled'].contains(remote['state'])) {
+        if (!_terminalStates.contains(remote['state'])) {
           final cancelled =
               token.isCancelled || remote['state'] == 'cancelling';
           await emit({
@@ -222,26 +273,45 @@ class WorkflowSession extends ChangeNotifier {
   }
 
   Future<void> cancel() async {
+    if (_disposed || !busy) return;
+    // During creation current still points at the preceding run. Only the
+    // create response can tell us which new run to cancel.
+    if (_submitting) {
+      _cancelOnCreate = true;
+      return;
+    }
     final id = current?['id'] as String?;
     final hub = _hub;
-    if (hub == null || id == null || !busy) return;
+    if (hub != null && id != null) await _cancelRun(hub, id);
+  }
+
+  Future<void> _cancelRun(WorkflowHubClient hub, String id) async {
+    final revision = _viewRevision;
+    // A poll may confirm cancellation and allow a retry before this RPC ends.
     _cancel?.cancel('user cancellation');
     try {
       final run = await hub.cancel(id);
-      if (!_disposed) _adopt(run);
+      if (!_ownsView(revision)) return;
+      _adopt(run);
     } catch (e) {
-      if (!_disposed) error = _message(e);
+      if (!_ownsView(revision)) return;
+      error = _message(e);
     }
     _notify();
   }
 
   Future<void> select(String id) async {
-    if (busy || _hub == null) return;
+    final hub = _hub;
+    if (_disposed || busy || connecting || hub == null) return;
+    final revision = ++_viewRevision;
     try {
-      final run = await _hub!.run(id);
-      if (!_disposed) _adopt(run);
+      final run = await hub.run(id);
+      if (!_ownsView(revision)) return;
+      _adopt(run);
+      error = null;
     } catch (e) {
-      if (!_disposed) error = _message(e);
+      if (!_ownsView(revision)) return;
+      error = _message(e);
     }
     _notify();
   }
@@ -260,12 +330,18 @@ class WorkflowSession extends ChangeNotifier {
   }
 
   void _adopt(Map<String, dynamic> run) {
-    if (current?['id'] == run['id'] &&
-        ((run['events'] as List?)?.length ?? 0) <
-            ((current?['events'] as List?)?.length ?? 0)) {
-      return;
+    if (current?['id'] == run['id']) {
+      // A delayed status can have the same event count as a terminal reply.
+      if (_terminalStates.contains(state) && run['state'] != state) return;
+      if (((run['events'] as List?)?.length ?? 0) <
+          ((current?['events'] as List?)?.length ?? 0)) {
+        return;
+      }
     }
     current = run;
+    if (state == 'cancelling' || state == 'cancelled') {
+      _cancel?.cancel('hub cancellation');
+    }
   }
 
   void _notify() {
@@ -277,7 +353,7 @@ class WorkflowSession extends ChangeNotifier {
     _cancel?.cancel('executor closed');
     final hub = _hub;
     final id = current?['id'] as String?;
-    if (hub != null && id != null && busy) {
+    if (hub != null && id != null && _activeRun) {
       try {
         await hub.cancel(id);
       } catch (_) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -46,6 +47,47 @@ class ScriptedSource implements WorkbenchSource {
   }
 }
 
+class _HeldRecommendations implements WorkbenchSource {
+  @override
+  String get label => 'controlled';
+  @override
+  bool get isReplay => false;
+  final replies = <StreamController<String>>[];
+  final prompts = <String>[];
+  final tokens = <CancelToken>[];
+
+  @override
+  Stream<String> generate(WorkbenchRequest request, CancelToken cancelToken) {
+    prompts.add(request.prompt);
+    tokens.add(cancelToken);
+    final reply = StreamController<String>();
+    replies.add(reply);
+    return reply.stream;
+  }
+
+  void answer(int index, String label) {
+    final reply = replies[index];
+    reply.add('${jsonEncode(createMessage())}\n');
+    final update = updateMessage([
+      {
+        'id': 'root',
+        'component': 'Group',
+        'children': ['note'],
+      },
+      {'id': 'note', 'component': 'Note', 'text': label},
+    ]);
+    reply.add('${jsonEncode(update)}\n');
+    unawaited(reply.close());
+  }
+
+  @override
+  void dispose() {
+    for (final reply in replies) {
+      if (!reply.isClosed) unawaited(reply.close());
+    }
+  }
+}
+
 Future<void> settle(WidgetTester tester, ModuleDiscoverySession session) async {
   await tester.runAsync(() async {
     for (var i = 0; i < 300 && session.busy; i++) {
@@ -69,6 +111,57 @@ Widget host(Widget child) => MaterialApp(
 const macOSPlatform = AppPlatformSnapshot(platform: AppTargetPlatform.macOS);
 
 void main() {
+  testWidgets('the discovery panel owns the latest identical question', (
+    tester,
+  ) async {
+    final source = _HeldRecommendations();
+    final session = ModuleDiscoverySession(
+      modules: moduleManifest,
+      platform: macOSPlatform,
+      openModule: (_) {},
+      source: source,
+    );
+    addTearDown(session.dispose);
+    await tester.pumpWidget(
+      host(
+        ModuleDiscoveryPanel(
+          modules: moduleManifest,
+          platform: macOSPlatform,
+          session: session,
+        ),
+      ),
+    );
+    final submit = find.byKey(const ValueKey('discovery-submit'));
+    final stop = find.byIcon(Icons.stop_rounded);
+    await tester.enterText(
+      find.byKey(const ValueKey('discovery-question')),
+      '布局',
+    );
+    await tester.tap(submit);
+    await tester.pump();
+    await tester.tap(stop);
+    await tester.pump();
+    await tester.tap(submit);
+    await tester.pump();
+    expect(source.prompts, ['布局', '布局']);
+    expect(source.tokens.first.isCancelled, isTrue);
+    expect(source.replies.first.hasListener, isFalse);
+    source.replies.first.addError(StateError('A1'));
+    await tester.pump();
+    expect(stop, findsOneWidget);
+    expect(session.error, isNull);
+    source.answer(1, 'A2 推荐');
+    await tester.pumpAndSettle();
+    expect(find.text('A2 推荐'), findsOneWidget);
+    source.answer(0, 'A1 推荐');
+    await tester.pumpAndSettle();
+    expect(find.text('A2 推荐'), findsOneWidget);
+    expect(find.text('A1 推荐'), findsNothing);
+    expect(submit, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('local filter narrows composite entries and restores them', (
     tester,
   ) async {
