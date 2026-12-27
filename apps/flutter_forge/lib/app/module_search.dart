@@ -9,19 +9,33 @@ import 'package:go_router/go_router.dart';
 import '../module_registry/module_entry.dart';
 import 'navigation_session.dart';
 
-bool matchesModule(ModuleEntry module, String query) => [
-  module.title,
-  module.subtitle,
-  module.category.label,
-  ...module.concepts,
-  module.category.labelIn(lookupAppLocalizations(const Locale('en'))),
-  ...module.concepts.map(
-    (value) =>
-        localizedConcept(value, lookupAppLocalizations(const Locale('en'))),
-  ),
-  localizedModuleTitle(module, lookupAppLocalizations(const Locale('en'))),
-  localizedModuleSubtitle(module, lookupAppLocalizations(const Locale('en'))),
-].join(' ').toLowerCase().contains(query.trim().toLowerCase());
+// Normalize the matching key only. Keep the actual IME text for restoration.
+String _searchKey(String text) => text
+    .replaceAllMapped(
+      RegExp(r'[！-～]'),
+      (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xfee0),
+    )
+    .toLowerCase()
+    .replaceAllMapped(
+      RegExp(r"([a-z0-9])['’‐‑–—-](?=[a-z0-9])"),
+      (match) => match[1]!,
+    );
+
+bool matchesModule(ModuleEntry module, String query) => _searchKey(
+  [
+    module.title,
+    module.subtitle,
+    module.category.label,
+    ...module.concepts,
+    module.category.labelIn(lookupAppLocalizations(const Locale('en'))),
+    ...module.concepts.map(
+      (value) =>
+          localizedConcept(value, lookupAppLocalizations(const Locale('en'))),
+    ),
+    localizedModuleTitle(module, lookupAppLocalizations(const Locale('en'))),
+    localizedModuleSubtitle(module, lookupAppLocalizations(const Locale('en'))),
+  ].join(' '),
+).contains(_searchKey(query.trim()));
 
 Future<void> showModuleSearch(
   BuildContext context,

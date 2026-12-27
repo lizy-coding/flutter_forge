@@ -17,6 +17,19 @@ import 'package:forge_localization/forge_localization.dart';
 
 void main() {
   setUp(useAppInfoFixture);
+  test('mobile IME separators match without changing the query', () {
+    final gcode = moduleManifest.singleWhere(
+      (m) => m.path == '/gcode-visualizer',
+    );
+    final agent = moduleManifest.singleWhere((m) => m.path == '/agent-lab');
+    for (final q in ['G－code', 'Ｇ－Ｃｏｄｅ', 'G‑code', 'gcode']) {
+      expect(matchesModule(gcode, q), isTrue, reason: q);
+    }
+    expect(matchesModule(agent, "Agen't"), isTrue);
+    expect(matchesModule(agent, 'a’ge'), isTrue);
+    expect(matchesModule(agent, "'"), isFalse);
+    expect(matchesModule(agent, 'G－code'), isFalse);
+  });
   LocaleController controller({Future<void> Function(String)? save}) =>
       LocaleController(
         supportedLocales: const [Locale('zh'), Locale('en')],
