@@ -4,7 +4,7 @@
 
 ![Flutter Forge — an interactive lab for Flutter developers](artwork/showcase/banner-en.png)
 
-**[Open the lab](https://lizy-coding.github.io/flutter_forge/) · [Download](https://github.com/lizy-coding/flutter_forge/releases/latest) · [Learning map](docs/LEARNING.md) · [Source](apps/flutter_forge/lib/modules/) · [Contribute](CONTRIBUTING.md)**
+**[Open the dev preview](https://lizy-coding.github.io/flutter_forge/) · [Download a release](https://github.com/lizy-coding/flutter_forge/releases/latest) · [Learning map](docs/LEARNING.md) · [Source](apps/flutter_forge/lib/modules/) · [Contribute](CONTRIBUTING.md)**
 
 Change a layout constraint, replay an asynchronous race, or trace a toolpath from three lines of G-code. Flutter Forge brings these experiments together in one app, with the Dart implementation alongside each lesson.
 
@@ -50,11 +50,11 @@ The [Web parser](https://lizy-coding.github.io/flutter_forge/#/gcode-visualizer)
 
 ## Downloads
 
-[v1.2.18](https://github.com/lizy-coding/flutter_forge/releases/tag/v1.2.18) includes **36 modules in six categories**. The counts below reflect [declared entry support](https://github.com/lizy-coding/flutter_forge/blob/v1.2.18/docs/module_availability/matrix.md). Individual features depend on hardware and permissions.
+[v1.2.18](https://github.com/lizy-coding/flutter_forge/releases/tag/v1.2.18) includes **36 modules in six categories**. The table and downloadable packages correspond to that fixed release. Entry counts reflect its [declared entry support](https://github.com/lizy-coding/flutter_forge/blob/v1.2.18/docs/module_availability/matrix.md); individual features depend on hardware and permissions. The hosted lab is a development preview updated from `dev` and may include new experiments ahead of the next release.
 
-| Platform | Entries | Get it | Notes |
+| Platform | Release entries | Get it | Notes |
 | --- | ---: | --- | --- |
-| Web | 25 | [Open](https://lizy-coding.github.io/flutter_forge/) · [ZIP](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-web.zip) | G-code parsing only. Serve the extracted files over HTTP. |
+| Web | 25 | [Online dev preview](https://lizy-coding.github.io/flutter_forge/) · [v1.2.18 ZIP](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-web.zip) | G-code parsing only. Serve the extracted files over HTTP. |
 | macOS | 35 | [Apple silicon DMG](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-macos-arm64.dmg) | Unsigned and unnotarized. Includes raster and side-by-side path experiments. |
 | Windows | 32 | [x64 EXE](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-windows-x64.exe) | Unsigned. G-code parsing only. |
 | Android | 33 | [ARM64 test APK](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-android-arm64-v8a-debug.apk) | Debug build signed with a debug certificate. Cannot replace a store-signed installation in place. |
