@@ -104,6 +104,17 @@ void main() {
 
         await replay('换成紧约束看看');
         expect(find.textContaining('Flutter 实际尺寸：240 × 60'), findsOneWidget);
+        await tester.runAsync(() => session.submit('解释当前结果'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('当前 Flutter 实际宽度：240.0'), findsOneWidget);
+        await _press(tester, find.text('松约束'));
+        expect(find.textContaining('当前 Flutter 实际宽度：240.0'), findsNothing);
+        expect(find.textContaining('上一条解释已过期'), findsOneWidget);
+        await tester.runAsync(() => session.submit('解释当前结果'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('当前 Flutter 实际宽度：120.0'), findsOneWidget);
+        expect(find.textContaining('上一条解释已过期'), findsNothing);
+        await _press(tester, find.text('紧约束'));
         final before = session.revision;
         tester.view.physicalSize = const Size(720, 320);
         await tester.pumpAndSettle();

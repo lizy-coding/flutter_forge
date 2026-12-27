@@ -48,6 +48,13 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
 
   final _question = TextEditingController();
 
+  VoidCallback _guard(VoidCallback action) {
+    final current = _session.bindPageAction();
+    return () {
+      if (mounted && current()) action();
+    };
+  }
+
   @override
   void dispose() {
     unawaited(_port.close());
@@ -89,17 +96,18 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
                     Chip(label: Text(_session.sourceLabel)),
                     if (!offlineEdition)
                       OutlinedButton(
-                        onPressed: _configure,
+                        onPressed: _guard(_configure),
                         child: const Text('连接模型服务'),
                       ),
                     if (!_session.isReplay)
                       TextButton(
-                        onPressed: () =>
-                            _session.setSource(ReplayWorkbenchSource()),
+                        onPressed: _guard(
+                          () => _session.setSource(ReplayWorkbenchSource()),
+                        ),
                         child: const Text('切换固定回放'),
                       ),
                     TextButton(
-                      onPressed: _session.reset,
+                      onPressed: _guard(_session.reset),
                       child: const Text('重开工作区'),
                     ),
                   ],
@@ -151,8 +159,6 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
                       : '保持两项宽度不变，先松后紧，比较 Flutter 实测值。拖动参数即可接管。',
                   comparison: _port.comparison,
                 ),
-                if (_session.explanationStale)
-                  const Text('参数或实测尺寸已改变，上一条解释对应旧状态。请重新解释当前结果。'),
                 ExpansionTile(
                   title: const Text('观察生成过程'),
                   childrenPadding: const EdgeInsets.all(12),
@@ -219,7 +225,7 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
       ),
       const SizedBox(height: 8),
       FilledButton.icon(
-        onPressed: _session.busy ? null : () => _submit(_question.text),
+        onPressed: _session.busy ? null : _guard(() => _submit(_question.text)),
         icon: const Icon(Icons.auto_awesome_outlined),
         label: const Text('组织实验'),
       ),
@@ -228,13 +234,16 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: OutlinedButton(
-            onPressed: _session.busy ? null : () => _submit(question),
+            onPressed: _session.busy ? null : _guard(() => _submit(question)),
             child: Text(question),
           ),
         ),
       if (_session.busy) ...[
         const LinearProgressIndicator(),
-        TextButton(onPressed: _session.cancel, child: const Text('取消生成')),
+        TextButton(
+          onPressed: _guard(_session.cancel),
+          child: const Text('取消生成'),
+        ),
       ],
       if (_session.error != null) ...[
         Text(
@@ -242,7 +251,9 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
         TextButton(
-          onPressed: _session.busy ? null : () => _submit(_session.lastPrompt),
+          onPressed: _session.busy
+              ? null
+              : _guard(() => _submit(_session.lastPrompt)),
           child: const Text('重试'),
         ),
       ],
@@ -268,10 +279,10 @@ class _GenuiWorkbenchPageState extends State<GenuiWorkbenchPage> {
 
   Future<void> _configure() async {
     _port.stopDemo();
-    final owner = _session;
+    final current = _session.bindPageAction();
     final source = await showModelConnection(context);
     if (source == null) return;
-    if (!mounted || owner != _session) {
+    if (!mounted || !current()) {
       source.dispose();
       return;
     }

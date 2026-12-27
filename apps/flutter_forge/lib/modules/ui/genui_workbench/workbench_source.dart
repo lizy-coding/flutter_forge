@@ -34,20 +34,25 @@ class ReplayWorkbenchSource implements WorkbenchSource {
         yield '${jsonEncode(message)}\n';
       }
     }
-    if (!explain) {
-      if (prompt.contains('紧') || prompt.contains('tight')) {
-        yield '${jsonEncode(envelope('updateDataModel', {'path': '/tight', 'value': true}))}\n';
-      } else if (prompt.contains('松') || prompt.contains('loose')) {
-        yield '${jsonEncode(envelope('updateDataModel', {'path': '/tight', 'value': false}))}\n';
-      }
-    }
-    final tight = explain
-        ? request.snapshot['tight'] == true
-        : (prompt.contains('紧') || prompt.contains('tight'))
+    final components = request.components.isEmpty
+        ? workbenchComponents
+        : request.components;
+    final noteId = visibleNoteIds({
+      for (final node in components) node['id'] as String: node,
+    }).firstOrNull;
+    final mode = (prompt.contains('紧') || prompt.contains('tight'))
         ? true
         : (prompt.contains('松') || prompt.contains('loose'))
         ? false
-        : request.snapshot['tight'] == true;
+        : null;
+    if (mode != null) {
+      yield '${jsonEncode(envelope('updateDataModel', {'path': '/tight', 'value': mode}))}\n';
+      if (noteId == null) return;
+    }
+    if (noteId == null) {
+      throw const FormatException('当前布局没有可见的说明，请重开工作区后再请求解释。');
+    }
+    final tight = mode ?? request.snapshot['tight'] == true;
     final actual = request.snapshot['actualWidth'];
     final note = explain
         ? '回放规则说明（状态 v${request.snapshot['revision']}）：'
@@ -56,7 +61,7 @@ class ReplayWorkbenchSource implements WorkbenchSource {
         : '${tight ? '紧' : '松'}约束实验已准备好。拖动参数后可请求解释；回放不理解任意自然语言。';
     yield '${jsonEncode(envelope('updateComponents', {
       'components': [
-        {'id': 'intro', 'component': 'Note', 'text': note},
+        {'id': noteId, 'component': 'Note', 'text': note},
       ],
     }))}\n';
   }

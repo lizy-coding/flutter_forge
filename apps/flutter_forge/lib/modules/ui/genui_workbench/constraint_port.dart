@@ -16,6 +16,10 @@ class ConstraintPort extends ExperimentPort {
         ),
         release: () async {
           _session._port = null;
+          _session._pendingExplanation = null;
+          if (_session.busy && _session._startedAttached) {
+            _session.cancel();
+          }
         },
       );
 

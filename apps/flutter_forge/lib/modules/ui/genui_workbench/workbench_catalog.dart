@@ -41,44 +41,22 @@ Catalog buildWorkbenchCatalog(GenuiSession session) {
     ),
     item(
       'Note',
-      (context) => Text((context.data as Map)['text'] as String),
+      (context) => ListenableBuilder(
+        listenable: session,
+        builder: (_, _) => session.noteIsStale(context.id)
+            ? const Text('上一条解释已过期，请重新解释当前结果。')
+            : Text((context.data as Map)['text'] as String),
+      ),
       properties: {'text': S.string(maxLength: 2000)},
       required: ['text'],
     ),
     item(
       'NumberControl',
-      (context) {
-        final current = session.bindControls();
-        final field = (context.data as Map)['field'] as String;
-        final value = (session.value(field) as num).toDouble();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${field == 'parentWidth' ? '父容器最大宽度' : '子组件期望宽度'}：${value.round()} dp',
-            ),
-            LearningSlider(
-              avoidMacOverlay: true,
-              semanticFormatterCallback: (v) => '${v.round()} dp',
-              key: ValueKey('genui-$field'),
-              min: 60,
-              max: 300,
-              divisions: 24,
-              value: value,
-              label: '${value.round()} dp',
-              onChangeStart: (_) {
-                if (current()) session.takeOver();
-              },
-              onChanged: session.busy
-                  ? null
-                  : (value) {
-                      if (current()) session.updateParameter(field, value);
-                    },
-            ),
-          ],
-        );
-      },
+      (context) => _WidthControl(
+        key: ValueKey(context.id),
+        session: session,
+        field: (context.data as Map)['field'] as String,
+      ),
       properties: {
         'field': S.string(enumValues: ['parentWidth', 'requestedWidth']),
       },
@@ -129,6 +107,76 @@ Catalog buildWorkbenchCatalog(GenuiSession session) {
       );
     }),
   ], catalogId: workbenchCatalogId);
+}
+
+class _WidthControl extends StatefulWidget {
+  const _WidthControl({super.key, required this.session, required this.field});
+  final GenuiSession session;
+  final String field;
+
+  @override
+  State<_WidthControl> createState() => _WidthControlState();
+}
+
+class _WidthControlState extends State<_WidthControl> {
+  // A held pointer can receive fresh callbacks after a rebuild. Its authority
+  // advances only through writes from this drag, never through other actions.
+  bool Function()? _drag;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = widget.session;
+    final field = widget.field;
+    final owner = session.bindControls();
+    bool Function()? ownWrite;
+    bool current() =>
+        owner() ||
+        (identical(ownWrite, _drag) &&
+            !session.observationReady &&
+            ownWrite?.call() == true);
+    final value = (session.value(field) as num).toDouble();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${field == 'parentWidth' ? '父容器最大宽度' : '子组件期望宽度'}：${value.round()} dp',
+        ),
+        LearningSlider(
+          avoidMacOverlay: true,
+          semanticFormatterCallback: (v) => '${v.round()} dp',
+          key: ValueKey('genui-$field'),
+          min: 60,
+          max: 300,
+          divisions: 24,
+          value: value,
+          label: '${value.round()} dp',
+          onChangeStart: (_) {
+            if (!mounted || !owner()) return;
+            _drag = owner;
+            session.takeOver();
+          },
+          onChangeEnd: (_) {
+            if (owner() || identical(_drag, ownWrite)) _drag = null;
+            ownWrite = null;
+          },
+          onChanged: session.busy
+              ? null
+              : (value) {
+                  if (!mounted || !current() || (_drag != null && !_drag!())) {
+                    return;
+                  }
+                  final before = session.revision;
+                  session.updateParameter(field, value);
+                  if (_drag != null && session.revision == before + 1) {
+                    ownWrite = session.bindControls();
+                    _drag = ownWrite;
+                  }
+                },
+        ),
+      ],
+    );
+  }
 }
 
 class ConstraintPreview extends StatefulWidget {

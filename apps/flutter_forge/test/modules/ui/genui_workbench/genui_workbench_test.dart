@@ -124,6 +124,30 @@ void main() {
     },
   );
 
+  test(
+    'a new request keeps the Note id without resending an obsolete measurement',
+    () async {
+      final s = GenuiSession();
+      addTearDown(s.dispose);
+      await s.submit('紧约束');
+      s.observe(s.revision, 240, 60);
+      await s.submit('解释当前结果');
+      String noteText() =>
+          s
+                  .buildRequest('解释当前结果')
+                  .components
+                  .singleWhere((c) => c['id'] == 'intro')['text']
+              as String;
+      expect(noteText(), contains('240.0'));
+      s.updateParameter('tight', false);
+      s.observe(s.revision, 120, 60);
+      expect(noteText(), isNot(contains('240.0')));
+      expect(s.records.join(), contains('240.0'));
+      await s.submit('解释当前结果');
+      expect(noteText(), contains('120.0'));
+    },
+  );
+
   test('T2-09 fixed replay never explains an unmeasured surface', () async {
     final session = GenuiSession();
     addTearDown(session.dispose);

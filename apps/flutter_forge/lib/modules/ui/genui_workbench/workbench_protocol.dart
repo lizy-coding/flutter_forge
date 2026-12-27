@@ -114,19 +114,9 @@ Map<String, Map<String, dynamic>> validateComponents(
     visits = 0;
     visit(id, {});
   }
-  final reachable = <String>{};
-  void collect(String id) {
-    if (!reachable.add(id)) return;
-    final node = next[id]!;
-    if (node['component'] == 'LabColumn') {
-      for (final child in node['children'] as List) {
-        collect(child as String);
-      }
-    }
-  }
-
-  collect('root');
-  final renderedTypes = reachable.map((id) => next[id]!['component']).toList();
+  final renderedTypes = _renderedIds(
+    next,
+  ).map((id) => next[id]!['component']).toList();
   if (next['root']!['component'] != 'LabColumn' ||
       ['ConstraintPreview', 'Observation', 'ExplainAction'].any(
         (type) =>
@@ -136,6 +126,28 @@ Map<String, Map<String, dynamic>> validateComponents(
   }
   return next;
 }
+
+// Partial updates can retain detached components in a validated surface.
+Set<String> _renderedIds(Map<String, Map<String, dynamic>> components) {
+  final reachable = <String>{};
+  void collect(String id) {
+    if (!reachable.add(id)) return;
+    final node = components[id]!;
+    if (node['component'] == 'LabColumn') {
+      for (final child in node['children'] as List) {
+        collect(child as String);
+      }
+    }
+  }
+
+  collect('root');
+  return reachable;
+}
+
+Iterable<String> visibleNoteIds(Map<String, Map<String, dynamic>> components) =>
+    _renderedIds(
+      components,
+    ).where((id) => components[id]!['component'] == 'Note');
 
 String messageSurface(a2ui.A2uiMessage message) => switch (message) {
   a2ui.CreateSurfaceMessage m => m.surfaceId,

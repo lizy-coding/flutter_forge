@@ -47,31 +47,47 @@ class GenuiSession extends GenuiSessionCore {
 
   void takeOver() => _port?.stopDemo();
 
-  /// Drag updates may span revisions, but never a page or surface replacement.
-  bool Function() bindControls() {
+  /// A retained session may be attached to a different page by the time a
+  /// queued callback is delivered. Busy alone cannot distinguish two runs.
+  bool Function() bindPageAction() {
     final port = _port;
-    final owner = dataModel;
-    final sourceGeneration = _sourceGeneration;
+    final generation = _actionGeneration;
+    final version = revision;
+    final wasBusy = busy;
     return () =>
         !disposed &&
-        !busy &&
-        sourceGeneration == _sourceGeneration &&
-        hasExperiment &&
-        identical(port, _port) &&
-        identical(owner, dataModel);
+        generation == _actionGeneration &&
+        wasBusy == busy &&
+        version == revision &&
+        identical(port, _port);
+  }
+
+  bool Function() bindControls() {
+    final current = bindPageAction();
+    final owner = dataModel;
+    return () =>
+        current() && !busy && hasExperiment && identical(owner, dataModel);
   }
 
   late final Catalog catalog;
   late final SurfaceController controller;
   late final StreamSubscription<ChatMessage> _submissions;
   WorkbenchSource _source;
-  int _sourceGeneration = 0;
+  int _actionGeneration = 0;
+  bool _startedAttached = false;
   int _nextExplanation = 0;
   ({int id, bool Function() current})? _pendingExplanation;
   int _sentRevision = 0;
   int revision = 0;
   int? observationRevision;
   int? explanationRevision;
+  final _noteRevisions = <String, int>{};
+
+  bool noteIsStale(String id) {
+    final measured = _noteRevisions[id];
+    return measured != null && measured != revision;
+  }
+
   double? actualWidth;
   double? actualHeight;
   String lastPrompt = '';
@@ -194,7 +210,6 @@ class GenuiSession extends GenuiSessionCore {
 
   void setSource(WorkbenchSource source) {
     if (identical(source, _source)) return;
-    _sourceGeneration++;
     takeOver();
     cancel();
     _source.dispose();
@@ -213,6 +228,7 @@ class GenuiSession extends GenuiSessionCore {
       );
     }
     _components = {};
+    _noteRevisions.clear();
     revision++;
     observationRevision = null;
     explanationRevision = null;
@@ -245,7 +261,15 @@ class GenuiSession extends GenuiSessionCore {
   WorkbenchRequest buildRequest(String prompt) => WorkbenchRequest(
     prompt: prompt,
     snapshot: snapshot,
-    components: _components.values.toList(),
+    // Preserve the component id for partial updates, but do not present
+    // historical measurements to a source as part of the current experiment.
+    components: [
+      for (final entry in _components.entries)
+        if (noteIsStale(entry.key))
+          {...entry.value, 'text': '上一条解释已过期，请依据当前观测。'}
+        else
+          entry.value,
+    ],
     systemPrompt: _systemPrompt,
   );
 
@@ -253,14 +277,17 @@ class GenuiSession extends GenuiSessionCore {
   void applyStreamMessage(a2ui.A2uiMessage message) {
     if (busy && lastPrompt == _explainPrompt) {
       _requireCurrentMeasurement();
+      final notes = visibleNoteIds(_components);
       if (message is! a2ui.UpdateComponentsMessage ||
           message.components.isEmpty ||
           message.components.any(
             (node) =>
                 node['component'] != 'Note' ||
-                _components[node['id']]?['component'] != 'Note',
+                !notes.contains(node['id']) ||
+                node['text'] is! String ||
+                (node['text'] as String).trim().isEmpty,
           )) {
-        throw const FormatException('解释只能更新现有说明，不能修改实验参数或布局。');
+        throw const FormatException('解释只能用非空文本更新当前可见的说明，不能修改实验参数或布局。');
       }
     }
     _apply(message);
@@ -306,10 +333,15 @@ class GenuiSession extends GenuiSessionCore {
   void recordError(Object cause, String message) => _record('错误', message);
 
   @override
-  void onCancelled() => _pendingExplanation = null;
+  void onCancelled() {
+    _actionGeneration++;
+    _pendingExplanation = null;
+  }
 
   @override
   void onRunStarted(String prompt) {
+    _actionGeneration++;
+    _startedAttached = _port != null;
     _pendingExplanation = null;
     takeOver();
     lastPrompt = prompt;
@@ -349,6 +381,17 @@ class GenuiSession extends GenuiSessionCore {
         if (!hasSurface) throw const FormatException('请先创建工作区。');
         final next = validateComponents(m.components, _components);
         controller.handleMessage(message);
+        for (final node in m.components) {
+          final id = node['id'] as String;
+          if (busy &&
+              lastPrompt == _explainPrompt &&
+              node['component'] == 'Note') {
+            _noteRevisions[id] = _sentRevision;
+          } else {
+            _noteRevisions.remove(id);
+          }
+        }
+        if (_noteRevisions.isEmpty) explanationRevision = null;
         // Replacing layout components invalidates pending frames. An
         // explanation updates just its Note and retains the measured version.
         if (m.components.any(
@@ -376,6 +419,7 @@ class GenuiSession extends GenuiSessionCore {
       case a2ui.DeleteSurfaceMessage _:
         controller.handleMessage(message);
         _components = {};
+        _noteRevisions.clear();
         observationRevision = null;
         explanationRevision = null;
         revision++;
