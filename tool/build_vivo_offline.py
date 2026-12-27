@@ -13,9 +13,20 @@ from privacy_policy import binding, generate as check_privacy
 
 
 APP_ID = 'com.forge.forest'
+MAX_CODE = 2100000000
+
+
+def recorded_code(value):
+    # Legacy ledger and frozen manifest fields may be decimal strings.
+    if isinstance(value, str) and re.fullmatch(r'[0-9]{1,10}', value):
+        value = int(value)
+    if type(value) is not int or not 0 < value <= MAX_CODE:
+        raise SystemExit('Invalid recorded Android versionCode')
+    return value
+
 
 def highest_version_code(root, catalog):
-    codes = [int(item['build_number']) for item in catalog['artifacts']
+    codes = [recorded_code(item['build_number']) for item in catalog['artifacts']
              if catalog['profiles'][item['profile']]['platform'] == 'android'
              and catalog['profiles'][item['profile']].get('application_id', APP_ID) == APP_ID]
     paths = list((root / '.release/vivo').glob('*/*/manifest.json'))
@@ -23,11 +34,23 @@ def highest_version_code(root, catalog):
     for path in paths:
         data = json.loads(path.read_text())
         if data.get('application_id') == APP_ID and 'version_code' in data:
-            codes.append(int(data['version_code']))
+            codes.append(recorded_code(data['version_code']))
+    # An installed release may be newer than the distribution ledger.
+    for path in (root / 'docs/evidence').glob('android_*/receipt.json'):
+        release = json.loads(path.read_text()).get('release', {})
+        if release.get('application') != APP_ID or release.get('debuggable') is not False:
+            continue
+        digest = release.get('apkSha256')
+        code = release.get('code')
+        if (not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest)
+                or release.get('installedSha256') != digest or type(code) is not int):
+            raise SystemExit('Invalid installed Android release evidence')
+        codes.append(recorded_code(code))
     return max(codes, default=0)
 
+
 def validate_target(code, highest, output):
-    if code <= highest or code <= 0 or code > 2100000000:
+    if type(code) is not int or code <= highest or code <= 0 or code > MAX_CODE:
         raise SystemExit('versionCode must exceed all recorded and frozen Android builds and be a valid Android integer')
     if output.exists():
         raise SystemExit(f'Output already exists: {output}')
@@ -36,6 +59,8 @@ def verify_package(badging, version, code):
     package = re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging)
     if not package or package.groups() != (APP_ID, str(code), version):
         raise SystemExit('APK application identity or version differs from the requested versionCode/versionName')
+    if re.search(r'^application-debuggable\s*$', badging, re.MULTILINE):
+        raise SystemExit('A debuggable APK cannot be recorded as an offline release')
     native = re.search(r'^native-code:\s*(.+)$', badging, re.MULTILINE)
     if not native or re.findall(r"'([^']+)'", native[1]) != ['arm64-v8a']:
         raise SystemExit('APK must contain ARM64 only')
@@ -48,6 +73,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--signing-config', type=Path, default=Path.home() / '.local/share/flutter-forge/signing/signing-secrets.json')
     parser.add_argument('--version-code', type=int, help='Final APK versionCode, without ABI offset')
+    parser.add_argument('--check-only', action='store_true', help='Check numbering without signing or building')
+    parser.add_argument('--channel-highest', type=int, help='Independently confirmed highest channel versionCode')
     parser.add_argument('--build-number', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.build_number is not None:
@@ -56,8 +83,6 @@ def main():
         parser.error('--version-code is required')
     root = Path(__file__).resolve().parent.parent
     app = root / 'apps/flutter_forge'
-    check_privacy(check=True, root=root)
-    policy = binding('offline', root=root)
     catalog = json.loads((root / 'docs/distribution/catalog.json').read_text())
     version_match = re.search(r'^version:\s*(\S+)', (app / 'pubspec.yaml').read_text(), re.MULTILINE)
     if not version_match:
@@ -66,6 +91,17 @@ def main():
     output = root / '.release/vivo' / expected_version / f'offline-{args.version_code}'
     previous_highest = highest_version_code(root, catalog)
     validate_target(args.version_code, previous_highest, output)
+    if args.channel_highest is not None:
+        validate_target(args.version_code, recorded_code(args.channel_highest), output)
+    if args.check_only:
+        print(json.dumps({'local_highest': previous_highest, 'channel_highest': args.channel_highest,
+                          'requested_version_code': args.version_code, 'release_approved': False,
+                          'status': 'BLOCKED_CHANNEL_UNKNOWN' if args.channel_highest is None else 'NUMBER_ONLY'}))
+        if args.channel_highest is None:
+            raise SystemExit(2)
+        return
+    check_privacy(check=True, root=root)
+    policy = binding('offline', root=root)
     config = json.loads(args.signing_config.read_text())
     keys = ('ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD')
     if any(not config.get(key) for key in keys):
@@ -110,6 +146,7 @@ def main():
         'application_id': app_id, 'version_name': version, 'version_code': code,
         'requested_version_code': args.version_code, 'version_code_mode': 'exact_no_abi_offset',
         'previous_highest_version_code': previous_highest, 'store_state': 'needs_verification',
+        'channel_highest_declared': args.channel_highest,
         'edition': 'offline', 'build_mode': 'release', 'abi': 'arm64-v8a',
         'distribution_profile': 'android-offline', 'policy_binding': policy,
         'internet_permission': False, 'certificate_sha256': certificate_sha,
@@ -117,7 +154,7 @@ def main():
         'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
         'source_dirty': bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=root)),
     }, indent=2) + '\n')
-    print(f'Verified offline release: {target}')
+    print(f'Verified offline candidate (store verification pending): {target}')
 
 
 if __name__ == '__main__':
