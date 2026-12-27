@@ -57,7 +57,7 @@
       "kind": "store",
       "publication_mode": "explicit_authorization",
       "policy_url": "https://lizy-coding.github.io/flutter_forge/privacy/versions/offline-2026-11-13.1.html",
-      "policy_url_verified_at": "2026-12-18T17:49:04+08:00",
+      "policy_url_verified_at": "2026-12-27T18:34:19+08:00",
       "identity_evidence": ".release/vivo/1.2.14/submission-4013-20261113/vivo-submit-success.png",
       "policy_url_policy_id": "offline-2026-11-13.1",
       "policy_url_text_sha256": "ee130056f4283f75721b5f6fc0caad28ac59b3952ecd363958314560fc71a075"
@@ -375,6 +375,31 @@
       "source_manifest": ".release/vivo/1.2.18/offline-4019/manifest.json",
       "acceptance_evidence": [],
       "note": "正式签名离线包，真机覆盖安装、哈希和冷启动已核对，更新入口与新版文件导入交互待真机复测。"
+    },
+    {
+      "id": "vivo-1.3.0-4022",
+      "profile": "android-offline",
+      "version": "1.3.0",
+      "build_number": "4022",
+      "path": ".release/vivo/1.3.0/offline-4022/FlutterForge-1.3.0-4022-arm64-offline-release.apk",
+      "sha256": "e0bb6c95a0dc19a885230c1a9ec4da8e5c771b121b522e7cb2e5d5e15ccfcb54",
+      "source_sha": "eb07dadc28648a8f782644c063d1585d656136ea",
+      "source_dirty": true,
+      "build_mode": "release",
+      "signing": "release-certificate",
+      "certificate_sha256": "3223a7171466192ef575ab03462f5e34fb2d6c7a6b55ed34f0e87346cbc9ed46",
+      "policy": {
+        "edition": "offline",
+        "policy_id": "offline-2026-11-13.1",
+        "text_sha256": "ee130056f4283f75721b5f6fc0caad28ac59b3952ecd363958314560fc71a075",
+        "stable_path": "privacy-offline.html",
+        "version_path": "privacy/versions/offline-2026-11-13.1.html",
+        "public_url": null,
+        "url_verification": "needs_verification"
+      },
+      "source_manifest": ".release/vivo/1.3.0/offline-4022/manifest.json",
+      "acceptance_evidence": [],
+      "note": "1.3.0 离线正式签名候选。4022 按本地最高号 4021 递增，渠道最高号和真机验收待核实。模拟器安装和升级仅作补充验证。未上传、未提审。"
     }
   ],
   "submissions": [

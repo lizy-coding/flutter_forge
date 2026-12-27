@@ -29,6 +29,7 @@
 | vivo-1.2.14-4015 | 1.2.14 / 4015 | release-certificate | offline-2026-11-13.1 |
 | vivo-1.2.15-4016 | 1.2.15 / 4016 | release-certificate | offline-2026-11-13.1 |
 | vivo-1.2.18-4019 | 1.2.18 / 4019 | release-certificate | offline-2026-11-13.1 |
+| vivo-1.3.0-4022 | 1.3.0 / 4022 | release-certificate | offline-2026-11-13.1 |
 
 历史产物登记不代表当前发布或验收通过。iOS 尚未建立宿主，不创建商店就绪记录。
 
