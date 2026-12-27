@@ -42,8 +42,14 @@ SLOT_WAIT_SECONDS = 90.0
 def _proxy_reachable(url):
     # A dead system proxy (127.0.0.1:7897 on this host) would otherwise be
     # injected into the CLI environment and silently stall every call.
+    # Some network resolvers synthesize a reachable address for invalid hosts.
+    # Reject malformed input locally before making any connection.
+    if not isinstance(url, str) or not url or any(ch.isspace() for ch in url):
+        return False
     try:
         parts = urllib.parse.urlsplit(url if "://" in url else f"http://{url}")
+        if not parts.hostname:
+            return False
         port = parts.port or (443 if parts.scheme == "https" else 80)
         with socket.create_connection((parts.hostname, port), timeout=0.5):
             return True
