@@ -4,7 +4,7 @@
 
 ![Flutter Forge · 让技术原理看得见，让工程实践可交互](artwork/showcase/banner.png)
 
-**[在线体验](https://lizy-coding.github.io/flutter_forge/)　·　[下载应用](https://github.com/lizy-coding/flutter_forge/releases/latest)　·　[学习地图](docs/LEARNING.md)　·　[阅读源码](apps/flutter_forge/lib/modules/)　·　[参与贡献](CONTRIBUTING.md)**
+**[在线体验（开发预览）](https://lizy-coding.github.io/flutter_forge/)　·　[下载应用（发行版）](https://github.com/lizy-coding/flutter_forge/releases/latest)　·　[学习地图](docs/LEARNING.md)　·　[阅读源码](apps/flutter_forge/lib/modules/)　·　[参与贡献](CONTRIBUTING.md)**
 
 Flutter Forge 是一个交互式 Flutter 工程实验室。你可以拖动布局约束、单步回放异步事件，或把几行 G-code 变成一条空间轨迹。每个实验都能找到对应的 Dart 实现。
 
@@ -48,11 +48,11 @@ G1 Z2
 
 ## 下载与平台差异
 
-[v1.2.18](https://github.com/lizy-coding/flutter_forge/releases/tag/v1.2.18) 收录 **6 个方向、36 个模块**。下表按该版本的[支持声明](https://github.com/lizy-coding/flutter_forge/blob/v1.2.18/docs/module_availability/matrix.md)统计可进入的模块，实际功能还取决于设备与权限。
+[v1.2.18](https://github.com/lizy-coding/flutter_forge/releases/tag/v1.2.18) 收录 **6 个方向、36 个模块**。下表与下载包均对应该固定发行版，入口数按该版本的[支持声明](https://github.com/lizy-coding/flutter_forge/blob/v1.2.18/docs/module_availability/matrix.md)统计，实际功能还取决于设备与权限。在线体验随 `dev` 分支更新，是开发预览，可能包含尚未进入下一发行版的新实验。
 
-| 平台 | 入口数 | 获取方式 | 使用前了解 |
+| 平台 | 发行版入口数 | 获取方式 | 使用前了解 |
 | --- | ---: | --- | --- |
-| Web | 25 | [直接打开](https://lizy-coding.github.io/flutter_forge/) · [静态包](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-web.zip) | G-code 仅解析，静态包需用 HTTP 服务托管 |
+| Web | 25 | [在线开发预览](https://lizy-coding.github.io/flutter_forge/) · [v1.2.18 静态包](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-web.zip) | G-code 仅解析，静态包需用 HTTP 服务托管 |
 | macOS | 35 | [Apple 芯片 DMG](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-macos-arm64.dmg) | 未签名、未公证，提供曝光光栅与同源轨迹对比 |
 | Windows | 32 | [x64 EXE](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-windows-x64.exe) | 未签名，G-code 仅解析 |
 | Android | 33 | [ARM64 测试 APK](https://github.com/lizy-coding/flutter_forge/releases/download/v1.2.18/FlutterForge-1.2.18-android-arm64-v8a-debug.apk) | debug 构建与 debug 签名，无法直接覆盖正式签名的商店版 |
