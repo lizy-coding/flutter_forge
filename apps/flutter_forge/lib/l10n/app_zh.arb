@@ -96,7 +96,7 @@
   "moduleDownloadAnimationTitle": "下载飞入动效",
   "moduleDownloadAnimationSubtitle": "三种实现方式对比：Custom View / CustomPaint / Overlay",
   "moduleFontPickerTitle": "字体选择器",
-  "moduleFontPickerSubtitle": "命名列表中直观对比不同字体族与字重样式，并通过文件选择器加载本地字体",
+  "moduleFontPickerSubtitle": "Web：仅阅读字体回退说明；Android、macOS、Windows 可预览字体和字重、导入文件。",
   "moduleAgentLabTitle": "Agent 决策实验室",
   "moduleAgentLabSubtitle": "在模拟配送任务中对照固定脚本、离线模型工具调用与语义按钮，单步验证并手动接管",
   "concept80": "工具调用",

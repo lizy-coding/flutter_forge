@@ -596,7 +596,7 @@ abstract class AppLocalizations {
   /// No description provided for @moduleFontPickerSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'命名列表中直观对比不同字体族与字重样式，并通过文件选择器加载本地字体'**
+  /// **'Web：仅阅读字体回退说明；Android、macOS、Windows 可预览字体和字重、导入文件。'**
   String get moduleFontPickerSubtitle;
 
   /// No description provided for @moduleAgentLabTitle.

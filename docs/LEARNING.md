@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [English overview](../README.en.md) · [平台支持](module_availability/matrix.md)
 
-先预测结果，操作一次，只改一个条件，再打开源码找出决定结果的那一行。下表按 v1.2.18 编排。带「运行」的入口可直接打开 Web 版，其他模块列出可用宿主。设备、权限和外部服务可能另有要求。英文导航下的实验正文仍为中文。
+先预测结果，操作一次，只改一个条件，再打开源码找出决定结果的那一行。下表按已发布的 v1.2.18 编排；在线版或开发源码可能包含更新的模块。带「运行」的入口可打开 Web 实验，带「阅读说明」的入口只提供说明，其他模块列出可用宿主。设备、权限和外部服务可能另有要求。英文导航下的实验正文仍为中文。
 
 ## 三条短路线
 
@@ -45,11 +45,11 @@
 | [G-code 轨迹实验专题](../apps/flutter_forge/lib/modules/ui/gcode_visualizer/) | 沿 Z 轴移动，为什么俯视图中看不出距离？ | [运行](https://lizy-coding.github.io/flutter_forge/#/gcode-visualizer) |
 | [智能吸附线画板](../apps/flutter_forge/lib/modules/ui/adsorption_line/) | 怎样判断拖动的图形该吸附到哪条线？ | [运行](https://lizy-coding.github.io/flutter_forge/#/adsorption-line) |
 | [下载飞入动效](../apps/flutter_forge/lib/modules/ui/download_animation/) | 同一段飞入动画，用 Overlay 和 CustomPaint 有何差异？ | [运行](https://lizy-coding.github.io/flutter_forge/#/download-animation) |
-| [字体选择器](../apps/flutter_forge/lib/modules/ui/font_picker/) | 相同字重换一种字体后，换行发生在哪里？ | [运行](https://lizy-coding.github.io/flutter_forge/#/font-picker) |
+| [字体选择器](../apps/flutter_forge/lib/modules/ui/font_picker/) | Web 和桌面为什么可能使用不同字体？在原生宿主切换字体族、字重，观察预览和换行。 | [阅读说明](https://lizy-coding.github.io/flutter_forge/#/font-picker)（Web 无预览或导入）；Android、macOS、Windows 提供预览与本地字体导入 |
 | [生成式实验工作区](../apps/flutter_forge/lib/modules/ui/genui_workbench/) | 切换紧约束后，期望值和 Flutter 实测值相差多少？ | [运行](https://lizy-coding.github.io/flutter_forge/#/genui-workbench) |
 | [跨项目工作流实验室](../apps/flutter_forge/lib/modules/ui/workflow_workbench/) | 工作流由谁保存，操作结果在何处呈现？ | [运行](https://lizy-coding.github.io/flutter_forge/#/workflow-workbench) |
 | [Shader 像素绘制与交互动效](../apps/flutter_forge/lib/modules/ui/shader_playground/) | 把位置映射成颜色，怎样让渐变动起来？ | [运行](https://lizy-coding.github.io/flutter_forge/#/shader-playground) |
-| [教学型 3D 查看器](../apps/flutter_forge/lib/modules/ui/flutter_scene_3d/) | 切换相机视角后，选中部件和焦点如何变化？ | Android、macOS、Windows |
+| [教学型 3D 查看器](../apps/flutter_forge/lib/modules/ui/flutter_scene_3d/) | 在桌面切换相机视角，观察选中部件和焦点如何变化。 | Android 仅查看；macOS、Windows 提供场景交互 |
 
 ## 弹窗与列表
 
