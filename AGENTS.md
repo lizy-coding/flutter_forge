@@ -83,7 +83,9 @@ FlutterGuard（已更名 BoundaryLens）独立安装，后续仅通过外部插�
 - 未经用户明确授权，不提交、不推送、不合并，不处理无关工作树改动。
 - 禁止修改 `.github/workflows/ci.yml`、`tool/quality_gate.sh` 或其他门禁脚本语义，除非任务显式授权 `packaging_change` 并要求人工验收。
 - 业务仓库 CI 只能构建暂存产物；GitHub Release 必须由 Agent Hub `release_hosting` 的 `release-plan` / `release-run --execute` 流程执行。
-- 分发格式以当前工作流与冻结 manifest 为准：macOS DMG、Windows EXE、Android ARM64 debug APK、Web 静态包。Windows 安装器从应用 `pubspec.yaml` 注入版本；Android debug 构建和 debug 签名必须显式记录。
+- 分发格式以当前工作流与冻结 manifest 为准，包含 macOS DMG、Windows EXE、Android ARM64 Debug APK、Web 静态包。Windows 安装器从应用 `pubspec.yaml` 注入版本。
+- Android 独立与通用 CI 均须先通过 quality。正式暂存仅接受与应用版本匹配的稳定标签事件，核对标签提交、事件 SHA、quality 输出、检出 HEAD 一致且属于 `origin/master` 历史。独立 Android 的输入标签还须与触发标签一致。正式目录只允许仓库根下的 `verified-release`，使用 `release_metadata.js verify` 与 `stage verified-release`。
+- 通用工作流手动选择分支只能执行 `verify-preview` 与 `stage-preview preview-artifacts`，使用独立 preview 产物、清单和校验和，禁止进入正式分发。两条路径均保留平台门禁，Android 核验实际包名、版本、ABI、调试属性和签名结构。签名意图不能证明证书身份。CI 只提供构建产物和回执，不执行发布。门禁变更须按 `docs/distribution/README.md` 人工验收。
 
 ## 常用命令
 

@@ -62,6 +62,18 @@ python3 tool/automation.py run --platform macos --case stability-handoff --outpu
 
 人工复核时，在「Agent 决策实验室」选择「回执丢失」，核对 A2 到 B2 仅移动一次。选择「状态过期」，应看到旧计划被拒绝，重新观察后才有下一次调用。选择「结果不符」，应在 A2 停止，预期位置为 B2。展开「执行轨迹与状态差异」，定位异常并固定一步，前后翻阅时地图和调用数不变。复制轨迹 JSON 后检查步骤、输入输出和回执。仅「按此配置重新运行」会从起点重做该轮。历史记录只在当前页面会话内保留。
 
+## Android G-code 三维性能与释放
+
+Android 的 `gcode-spatial` 和 `gcode-refresh` 通过 Flutter Driver 在 Profile 模式执行。手机中的 `watchPerformance` 需要连接设备内的 VM Service，电脑端 DDS 的 localhost 地址不能直接用于手机。仅给 `flutter test` 加 `--no-dds` 仍可能让截图比对监听器订阅失败。在仓库根执行以下命令，使用新的输出目录。若镜像无法提供当前 SDK 的 Profile 引擎，可单次设置 `FLUTTER_STORAGE_BASE_URL=https://storage.googleapis.com`。
+
+```bash
+python3 tool/automation.py run --platform android --device <android-id> --case gcode-spatial --output <new-directory>
+```
+
+专项仅为带 `FORGE_GPU_TEST=true` 的 Profile 变体使用独立包名 `com.forge.forest.gpucheck`。遇到已有同名测试包时停止。确认手机端安装后，工具读取该进程在应用私有缓存中公布的本机服务地址，通过临时 ADB 转发连接项目 Driver，结束后移除本次转发并核对 APK 指纹再卸载临时包。保留正式包及数据。
+
+核对 `result.json` 和 `gcode-spatial.driver/integration_response_data.json`。要求 spatialPlayback.frame_count 大于零，spatialScene.resource_controller_disposed 为 true，render_calls 与 calls_after_dispose 相同，且 Driver 成功退出。正式包另做交互回归。
+
 ## Android 窗口焦点与 Activity 恢复（显式专项）
 
 使用隔离的 Android 测试目标，替换设备 ID 与全新报告目录。不要在带个人数据的安装上运行集成测试。
