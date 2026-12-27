@@ -57,6 +57,14 @@ class _GcodeParserPageState extends State<GcodeParserPage> {
   String get _normalizedSource =>
       _input.text.replaceAll(RegExp(r'\r\n?'), '\n');
 
+  void _preview(SpatialProgram owner, ValueChanged<String> open) {
+    if (!mounted || _busy || _error != null || !identical(owner, _program)) {
+      return;
+    }
+    if (ModalRoute.isCurrentOf(context) == false) return;
+    open(_normalizedSource);
+  }
+
   Future<void> _pick() async {
     if (_busy) return;
     setState(() {
@@ -160,18 +168,18 @@ class _GcodeParserPageState extends State<GcodeParserPage> {
               !_busy &&
               _error == null &&
               (widget.openPlanar != null || widget.openSpatial != null)) ...[
-            const Text('复用当前源码。二维核心独立解析 XY，忽略 Z 高度，路程与三维结果可能不同。'),
+            const Text('二维预览使用 XYZ 同源投影，按空间路程播放。纯 Z 运动在平面上停留。'),
             Wrap(
               spacing: 8,
               children: [
                 if (widget.openPlanar case final open?)
                   OutlinedButton(
-                    onPressed: () => open(_normalizedSource),
+                    onPressed: () => _preview(program, open),
                     child: const Text('预览二维刀路'),
                   ),
                 if (widget.openSpatial case final open?)
                   OutlinedButton(
-                    onPressed: () => open(_normalizedSource),
+                    onPressed: () => _preview(program, open),
                     child: const Text('预览三维空间'),
                   ),
               ],

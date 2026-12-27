@@ -32,6 +32,32 @@ GcodeLoadSnapshot _snapshot(int lines) => GcodeLoadSnapshot(
 );
 
 void main() {
+  testWidgets('picker failure stops the old ticker and queued source jump', (
+    tester,
+  ) async {
+    final picker = _PendingPicker();
+    final player = GcodePlayerController(
+      vsync: const TestVSync(),
+      projectSpatial: true,
+      filePicker: picker,
+    );
+    addTearDown(player.dispose);
+    player.updateSource('G1 X4\nG1 X8');
+    await player.parse();
+    player.play();
+    player.seek(.9);
+    final pending = player.pickFilePathAndLoad();
+    picker.pending.completeError(MissingPluginException());
+    await pending;
+    await tester.pump();
+    expect(player.loadMessage, contains('文件选择器不可用'));
+    expect(player.loadStage, GcodeLoadStage.failed);
+    expect((player.isPlaying, player.progress), (false, 0.0));
+    await player.parse();
+    player.play();
+    expect(player.isPlaying, isTrue);
+  });
+
   test(
     'file import refreshes editor source even on identical re-import',
     () async {

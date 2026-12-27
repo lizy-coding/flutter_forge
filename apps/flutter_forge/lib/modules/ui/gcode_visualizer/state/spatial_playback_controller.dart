@@ -51,8 +51,27 @@ class SpatialPlaybackController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get canPlay => program.complete && program.segments.isNotEmpty;
+
+  // Gestures may finish after a replacement. An index belongs to the
+  // exact program that built its row, never to the next program.
+  VoidCallback bindAction(VoidCallback action) {
+    final owner = program;
+    return () {
+      if (!_disposed && identical(owner, program)) action();
+    };
+  }
+
+  ValueChanged<double>? get seekAction {
+    final owner = program;
+    if (owner.segments.isEmpty) return null;
+    return (value) {
+      if (!_disposed && identical(owner, program)) seek(value);
+    };
+  }
+
   void play() {
-    if (_disposed || program.segments.isEmpty) return;
+    if (_disposed || !canPlay) return;
     if (progress.value >= 1) _animation.value = 0;
     playing = true;
     _animation.forward();

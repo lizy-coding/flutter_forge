@@ -34,6 +34,7 @@ const _kGcodeFileExtensions = [
 class GcodePlayerController extends ChangeNotifier {
   GcodePlayerController({
     required TickerProvider vsync,
+    this.projectSpatial = false,
     FilePickerService? filePicker,
     Stream<GcodeLoadSnapshot> Function(GcodeLineReader)? loadSnapshots,
   }) : _filePicker = filePicker ?? createFilePickerService(),
@@ -46,13 +47,29 @@ class GcodePlayerController extends ChangeNotifier {
 
   late final AnimationController _animationController;
   final FilePickerService _filePicker;
+  final bool projectSpatial;
+  SpatialProjection? _projection;
+  double get canvasProgress => _projection?.progressFor(_progress) ?? _progress;
+  bool get projectionInterrupted => _projection?.program.complete == false;
+  double? get projectedFeed {
+    final program = _projection?.program;
+    if (program == null || program.segments.isEmpty) return null;
+    return program.segments[program.positionAt(_progress).segmentIndex].feed;
+  }
+
   final Stream<GcodeLoadSnapshot> Function(GcodeLineReader) _loadSnapshots;
   StreamSubscription<GcodeLoadSnapshot>? _loadSubscription;
   Completer<void>? _loadCompletion;
   bool _disposed = false;
-  bool _picking = false;
+  Object? _pickerOwner;
   GcodeDocumentRead? _reading;
+  GcodeDocumentRead? _pathRead;
   bool get readingDocument => _reading != null;
+
+  bool Function() bindPlayback() {
+    final generation = _parseGeneration;
+    return () => !_disposed && generation == _parseGeneration;
+  }
 
   void cancelDocumentRead() => _reading?.cancel();
 
@@ -81,6 +98,9 @@ class GcodePlayerController extends ChangeNotifier {
   int _currentCommandIndex = -1;
   bool _isPlaying = false;
   GcodeLoadStage _loadStage = GcodeLoadStage.idle;
+  // A preview or failed prefix also has a parseResult. Only a terminal
+  // snapshot can restore playback status after a cancelled replacement.
+  ({GcodeLoadStage stage, String message})? _terminal;
   double _progress = 0;
   double _speedMultiplier = 1.0;
   int _linesRead = 0;
@@ -123,14 +143,17 @@ class GcodePlayerController extends ChangeNotifier {
   ToolpathSegment? get currentSegment {
     if (_segments.isEmpty) return null;
     final totalSegments = _segments.length;
-    final idx = (_progress * totalSegments).floor().clamp(0, totalSegments - 1);
+    final idx = (canvasProgress * totalSegments).floor().clamp(
+      0,
+      totalSegments - 1,
+    );
     return _segments[idx];
   }
 
   double get currentSegmentProgress {
     if (_segments.isEmpty) return 0;
     final totalSegments = _segments.length;
-    final currentSegFloat = _progress * totalSegments;
+    final currentSegFloat = canvasProgress * totalSegments;
     final currentSegIndex = currentSegFloat.floor().clamp(0, totalSegments - 1);
     return (currentSegFloat - currentSegIndex).clamp(0.0, 1.0);
   }
@@ -163,9 +186,21 @@ class GcodePlayerController extends ChangeNotifier {
     return _loadFromReader(FileGcodeLineReader(normalizedPath));
   }
 
+  void _cancelledSelection(String message) {
+    if (_loadStage == GcodeLoadStage.failed || _reading != null) {
+      _loadStage = _terminal?.stage ?? GcodeLoadStage.idle;
+    }
+    _loadMessage = _loadStage == GcodeLoadStage.failed
+        ? '$message。${_terminal!.message}'
+        : message;
+    _reading = null;
+    _addLog(_loadMessage);
+    notifyListeners();
+  }
+
   Future<String?> pickFilePathAndLoad() async {
-    if (_disposed || _picking) return null;
-    _picking = true;
+    if (_disposed || _pickerOwner != null) return null;
+    final owner = _pickerOwner = Object();
     var generation = _parseGeneration;
     _loadMessage = '打开文件选择器';
     _addLog(_loadMessage);
@@ -179,14 +214,7 @@ class GcodePlayerController extends ChangeNotifier {
       );
       if (_disposed || generation != _parseGeneration) return null;
       if (pickedFile == null) {
-        if (_loadStage == GcodeLoadStage.failed) {
-          _loadStage = _parseResult == null
-              ? GcodeLoadStage.idle
-              : GcodeLoadStage.ready;
-        }
-        _loadMessage = '已取消选择文件';
-        _addLog(_loadMessage);
-        notifyListeners();
+        _cancelledSelection('已取消选择文件');
         return null;
       }
 
@@ -199,22 +227,22 @@ class GcodePlayerController extends ChangeNotifier {
         notifyListeners();
         final text = await reading.read(pickedFile);
         if (_disposed || generation != _parseGeneration) return null;
-        _reading = null;
         if (text == null) {
-          _loadStage = _parseResult == null
-              ? GcodeLoadStage.idle
-              : GcodeLoadStage.ready;
-          _loadMessage = '已取消读取';
-          notifyListeners();
+          _cancelledSelection('已取消读取');
           return null;
         }
+        _reading = null;
         _source = text;
         _importRevision++;
+        // The picker owns selection only. A new selection may replace a
+        // still-running parse, including new bytes from the same path.
+        _pickerOwner = null;
         await parse();
         // A document handle cannot be reused in the manual path field.
         return null;
       }
       final path = pickedFile.path;
+      _pickerOwner = null;
       final load = loadFilePath(path);
       final loadGeneration = _parseGeneration;
       await load;
@@ -222,14 +250,15 @@ class GcodePlayerController extends ChangeNotifier {
       return FileGcodeLineReader.normalizePath(path);
     } catch (error) {
       if (_disposed || generation != _parseGeneration) return null;
-      _reading = null;
+      ++_parseGeneration;
+      _cancelLoad();
       _loadStage = GcodeLoadStage.failed;
       _loadMessage = gcodeFileError(error);
       _addLog(_loadMessage);
       notifyListeners();
       return null;
     } finally {
-      _picking = false;
+      if (identical(_pickerOwner, owner)) _pickerOwner = null;
     }
   }
 
@@ -239,16 +268,55 @@ class GcodePlayerController extends ChangeNotifier {
     FileGcodeLineReader reader,
     bool Function() isCurrent,
   ) async* {
-    final large = await File(reader.path).length() > maxGcodeFileBytes;
+    final file = File(reader.path);
+    final large = await file.length() > maxGcodeFileBytes;
     if (!isCurrent()) return;
-    final text = large ? '' : await readBoundedGcodeFile(reader.path);
+    // Only the standalone XY reader supports unbounded streaming. Never
+    // silently switch an XYZ projection to a different interpreter.
+    if (large && projectSpatial) throw const FormatException('文件超过 1 MiB');
+    var text = '';
+    if (!large) {
+      final read = _pathRead = GcodeDocumentRead();
+      try {
+        final value = await read.readBytes(
+          file.openRead(0, maxGcodeFileBytes + 1),
+        );
+        if (value == null) return;
+        text = value;
+      } finally {
+        if (identical(_pathRead, read)) _pathRead = null;
+      }
+    }
     if (!isCurrent()) return;
     _source = text;
     _streamingFile = large;
     _importRevision++;
     notifyListeners();
     if (!isCurrent()) return;
-    yield* _loadSnapshots(large ? reader : StringGcodeLineReader(text));
+    yield* projectSpatial
+        ? _project(text)
+        : _loadSnapshots(large ? reader : StringGcodeLineReader(text));
+  }
+
+  // Preserve modal moves, units, original line numbers and pure-Z intervals.
+  // The independent XY lesson continues to use the legacy streaming parser.
+  Stream<GcodeLoadSnapshot> _project(String source) {
+    final text = source.replaceAll(RegExp(r'\r\n?'), '\n');
+    final program = SpatialProgramParser().parse(text);
+    final projection = _projection = SpatialProjection(program, text);
+    return Stream.value(
+      GcodeLoadSnapshot(
+        stage: program.complete ? GcodeLoadStage.ready : GcodeLoadStage.failed,
+        commands: [for (final segment in projection.segments) segment.command],
+        errors: const [],
+        segments: projection.segments,
+        bounds: projection.bounds,
+        linesRead: text.split('\n').length,
+        message: program.complete
+            ? 'XYZ 同源投影 · 纯 Z 段保留播放时间'
+            : '解析中止，仅显示有效前缀。 ${program.diagnostic ?? ''}',
+      ),
+    );
   }
 
   Future<void> _loadFromReader(GcodeLineReader reader) {
@@ -256,7 +324,8 @@ class GcodePlayerController extends ChangeNotifier {
     final generation = ++_parseGeneration;
     if (reader is StringGcodeLineReader) _streamingFile = false;
     _cancelLoad();
-    _cancelPendingSeek();
+    _projection = null;
+    _terminal = null;
     _commandCount = _errorCount = _segmentCount = 0;
     _previewInstalled = false;
     _segments = [];
@@ -267,8 +336,6 @@ class GcodePlayerController extends ChangeNotifier {
     final completion = _loadCompletion = Completer<void>();
     _setCurrentCommandIndex(-1);
     _progress = 0;
-    _isPlaying = false;
-    _animationController.stop();
     _animationController.value = 0;
     _loadStage = GcodeLoadStage.reading;
     _linesRead = 0;
@@ -282,6 +349,7 @@ class GcodePlayerController extends ChangeNotifier {
       _loadMessage = reader is FileGcodeLineReader
           ? gcodeFileError(error)
           : '读取失败: $error';
+      _terminal = (stage: _loadStage, message: _loadMessage);
       _addLog(_loadMessage);
       notifyListeners();
     }
@@ -299,6 +367,8 @@ class GcodePlayerController extends ChangeNotifier {
     try {
       final snapshots = reader is FileGcodeLineReader
           ? _importFile(reader, isCurrent)
+          : projectSpatial && reader is StringGcodeLineReader
+          ? _project(reader.source)
           : _loadSnapshots(reader);
       final subscription = snapshots.listen(
         (snapshot) {
@@ -330,10 +400,16 @@ class GcodePlayerController extends ChangeNotifier {
               '${snapshot.errors.length} 个错误, ${snapshot.linesRead} 行',
             );
           } else if (snapshot.stage == GcodeLoadStage.failed) {
-            if (reader is FileGcodeLineReader) {
+            if (reader is FileGcodeLineReader && !projectSpatial) {
               _loadMessage = gcodeFileError(snapshot.message);
             }
             _addLog(_loadMessage);
+          }
+          if (snapshot.stage == GcodeLoadStage.ready ||
+              snapshot.stage == GcodeLoadStage.failed) {
+            _terminal = (stage: snapshot.stage, message: _loadMessage);
+            _updateCurrentCommandIndex();
+            if (!isCurrent()) return;
           }
           notifyListeners();
         },
@@ -357,6 +433,13 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void _cancelLoad() {
+    // A document can stall before parsing. Freeze the previous position now
+    // so cancellation can restore it without replaying a queued seek.
+    _cancelPendingSeek();
+    _animationController.stop();
+    _isPlaying = false;
+    _pathRead?.cancel();
+    _pathRead = null;
     _reading?.cancel();
     _reading = null;
     final subscription = _loadSubscription;
@@ -378,7 +461,11 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void play() {
-    if (_disposed) return;
+    if (_disposed ||
+        _loadStage != GcodeLoadStage.ready ||
+        projectionInterrupted) {
+      return;
+    }
     _flushPendingSeek();
     if (_segments.isEmpty) return;
     if (_progress >= 1.0) {
@@ -411,9 +498,6 @@ class GcodePlayerController extends ChangeNotifier {
     _setCurrentCommandIndex(-1);
     _animationController.stop();
     _animationController.value = 0;
-    _loadStage = _parseResult == null
-        ? GcodeLoadStage.idle
-        : GcodeLoadStage.ready;
     _addLog('重置');
     notifyListeners();
   }
@@ -429,7 +513,9 @@ class GcodePlayerController extends ChangeNotifier {
   }
 
   void seek(double value) {
-    if (_disposed || !value.isFinite) return;
+    if (_disposed || _loadStage == GcodeLoadStage.reading || !value.isFinite) {
+      return;
+    }
     _pendingSeek = value.clamp(0.0, 1.0);
     _seekFrame ??= SchedulerBinding.instance.scheduleFrameCallback((_) {
       _seekFrame = null;
@@ -490,7 +576,10 @@ class GcodePlayerController extends ChangeNotifier {
       return;
     }
     final totalSegments = _segments.length;
-    final idx = (_progress * totalSegments).floor().clamp(0, totalSegments - 1);
+    final idx = (canvasProgress * totalSegments).floor().clamp(
+      0,
+      totalSegments - 1,
+    );
     final cmd = _segments[idx].command;
     final cmdIdx = _commandIndices[cmd.lineNumber] ?? -1;
     _setCurrentCommandIndex(cmdIdx);
@@ -515,10 +604,10 @@ class GcodePlayerController extends ChangeNotifier {
     _disposed = true;
     ++_parseGeneration;
     _cancelLoad();
-    _cancelPendingSeek();
     _animationController.dispose();
     playback.dispose();
     commandSelection.dispose();
+    _projection = null;
     _previewInstalled = false;
     _segments = [];
     _parseResult = null;

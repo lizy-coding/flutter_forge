@@ -141,18 +141,20 @@ class _GcodeComparisonPageState extends State<GcodeComparisonPage>
               IconButton(
                 key: const Key('comparison-play'),
                 tooltip: _controller.playing ? '暂停对比' : '同步播放',
-                onPressed: _controller.program.segments.isEmpty
+                onPressed: !_controller.canPlay
                     ? null
-                    : (_controller.playing
-                          ? _controller.pause
-                          : _controller.play),
+                    : _controller.bindAction(
+                        _controller.playing
+                            ? _controller.pause
+                            : _controller.play,
+                      ),
                 icon: Icon(
                   _controller.playing ? Icons.pause : Icons.play_arrow,
                 ),
               ),
               IconButton(
                 tooltip: '重置对比',
-                onPressed: _controller.reset,
+                onPressed: _controller.bindAction(_controller.reset),
                 icon: const Icon(Icons.replay),
               ),
               Expanded(
@@ -161,9 +163,7 @@ class _GcodeComparisonPageState extends State<GcodeComparisonPage>
                   builder: (context, value, _) => Slider(
                     key: const Key('comparison-progress'),
                     value: value,
-                    onChanged: _controller.program.segments.isEmpty
-                        ? null
-                        : _controller.seek,
+                    onChanged: _controller.seekAction,
                   ),
                 ),
               ),

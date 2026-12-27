@@ -171,17 +171,19 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
             IconButton(
               key: const Key('spatial-play'),
               tooltip: _controller.playing ? '暂停空间播放' : '播放空间轨迹',
-              onPressed: _controller.program.segments.isEmpty
+              onPressed: !_controller.canPlay
                   ? null
-                  : (_controller.playing
-                        ? _controller.pause
-                        : _controller.play),
+                  : _controller.bindAction(
+                      _controller.playing
+                          ? _controller.pause
+                          : _controller.play,
+                    ),
               icon: Icon(_controller.playing ? Icons.pause : Icons.play_arrow),
             ),
             IconButton(
               key: const Key('spatial-reset'),
               tooltip: '重置进度',
-              onPressed: _controller.reset,
+              onPressed: _controller.bindAction(_controller.reset),
               icon: const Icon(Icons.replay),
             ),
             Expanded(
@@ -190,9 +192,7 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
                 builder: (context, value, _) => Slider(
                   key: const Key('spatial-progress'),
                   value: value,
-                  onChanged: _controller.program.segments.isEmpty
-                      ? null
-                      : _controller.seek,
+                  onChanged: _controller.seekAction,
                 ),
               ),
             ),
@@ -285,8 +285,10 @@ class _GcodeSpatialPageState extends State<GcodeSpatialPage>
             itemBuilder: (context, index) {
               final segment = _controller.program.segments[index];
               return TextButton(
-                onPressed: () => _controller.seek(
-                  _controller.program.progressInsideSegment(index),
+                onPressed: _controller.bindAction(
+                  () => _controller.seek(
+                    _controller.program.progressInsideSegment(index),
+                  ),
                 ),
                 child: Align(
                   alignment: Alignment.centerLeft,

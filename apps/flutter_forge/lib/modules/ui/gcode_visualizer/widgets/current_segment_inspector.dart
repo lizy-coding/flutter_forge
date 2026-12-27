@@ -5,10 +5,12 @@ class CurrentSegmentInspector extends StatelessWidget {
   const CurrentSegmentInspector({
     super.key,
     required this.segment,
+    this.projectedFeed,
     required this.progress,
   });
 
   final ToolpathSegment? segment;
+  final double? projectedFeed;
   final double progress;
 
   @override
@@ -64,12 +66,11 @@ class CurrentSegmentInspector extends StatelessWidget {
       ),
       _infoRow('起点', 'X ${_fmt(seg.start.x)}  Y ${_fmt(seg.start.y)}'),
       _infoRow('终点', 'X ${_fmt(seg.end.x)}  Y ${_fmt(seg.end.y)}'),
-      _infoRow(
-        '进给率',
-        seg.command.feedRate != null
-            ? 'F ${_fmt(seg.command.feedRate!)}'
-            : '--',
-      ),
+      _infoRow('进给率', switch ((projectedFeed, seg.command.feedRate)) {
+        (final double feed, _) => 'F ${_fmt(feed)} mm/min',
+        (_, final double feed) => 'F ${_fmt(feed)}',
+        _ => '--',
+      }),
       _infoRow('段进度', '${(progress * 100).toStringAsFixed(0)}%'),
     ];
   }

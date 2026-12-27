@@ -41,6 +41,7 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
     _controller = GcodePlayerController(
       vsync: this,
       filePicker: widget.filePicker,
+      projectSpatial: widget.initialSource != null,
     );
     if (widget.initialSource case final source?) {
       _controller.updateSource(source);
@@ -79,7 +80,9 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
       listenable: _controller,
       builder: (context, _) {
         return LearningScaffold(
-          title: 'G-code 解析与轨迹动画',
+          title: _controller.projectSpatial
+              ? 'G-code · XYZ 同源投影'
+              : 'G-code 解析与轨迹动画',
           interactiveDemo: _buildInteractiveDemo(context),
           sections: _buildSections(context),
         );
@@ -144,7 +147,7 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
       builder: (context, _) => GcodeCanvas(
         segments: _controller.segments,
         bounds: _controller.bounds,
-        progress: _controller.progress,
+        progress: _controller.canvasProgress,
         errorCount: _controller.errorCount,
         commandCount: _controller.totalCommands,
         onError: onError,
@@ -162,6 +165,7 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
   }
 
   Widget _buildRightPanel(BuildContext context) {
+    final current = _controller.bindPlayback();
     return Column(
       children: [
         GcodeEditorPanel(
@@ -194,11 +198,21 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
               isPlaying: _controller.isPlaying,
               progress: _controller.progress,
               speedMultiplier: _controller.speedMultiplier,
-              onPlay: _controller.play,
-              onPause: _controller.pause,
-              onReset: _controller.reset,
-              onSeek: _controller.seek,
-              onSpeedChange: _controller.setSpeed,
+              onPlay: () {
+                if (current()) _controller.play();
+              },
+              onPause: () {
+                if (current()) _controller.pause();
+              },
+              onReset: () {
+                if (current()) _controller.reset();
+              },
+              onSeek: (value) {
+                if (current()) _controller.seek(value);
+              },
+              onSpeedChange: (value) {
+                if (current()) _controller.setSpeed(value);
+              },
             ),
           ),
         ),
@@ -224,6 +238,7 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
             listenable: _controller.playback,
             builder: (context, _) => CurrentSegmentInspector(
               segment: _controller.currentSegment,
+              projectedFeed: _controller.projectedFeed,
               progress: _controller.currentSegmentProgress,
             ),
           ),
@@ -238,7 +253,8 @@ class _GcodeVisualizerPageState extends State<GcodeVisualizerPage>
       GcodeLoadStage.reading => '读取中',
       GcodeLoadStage.parsing => '解析中',
       GcodeLoadStage.ready => '可播放',
-      GcodeLoadStage.failed => '读取失败',
+      GcodeLoadStage.failed =>
+        _controller.projectionInterrupted ? '解析中止' : '读取失败',
     };
   }
 

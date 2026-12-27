@@ -17,9 +17,13 @@ class GcodeDocumentRead {
 
   Future<String?> read(PickedFile document) async {
     if (_cancelled) return null;
-    final iterator = _iterator = StreamIterator(
-      document.openRead(maxGcodeFileBytes + 1),
-    );
+    final text = await readBytes(document.openRead(maxGcodeFileBytes + 1));
+    return _cancelled ? null : text?.replaceAll(RegExp(r'\r\n?'), '\n');
+  }
+
+  Future<String?> readBytes(Stream<List<int>> bytes) async {
+    if (_cancelled) return null;
+    final iterator = _iterator = StreamIterator(bytes);
     Stream<List<int>> chunks() async* {
       while (!_cancelled && await iterator.moveNext()) {
         yield iterator.current;
@@ -28,7 +32,7 @@ class GcodeDocumentRead {
 
     try {
       final text = await readBoundedGcodeBytes(chunks());
-      return _cancelled ? null : text.replaceAll(RegExp(r'\r\n?'), '\n');
+      return _cancelled ? null : text;
     } catch (_) {
       if (_cancelled) return null;
       rethrow;

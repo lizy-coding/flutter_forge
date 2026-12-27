@@ -55,6 +55,103 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  test('partial XYZ stays failed after reset and cancelled import', () async {
+    final player = GcodePlayerController(
+      vsync: const TestVSync(),
+      projectSpatial: true,
+      filePicker: _Picker([null, _good()]),
+    );
+    addTearDown(player.dispose);
+    player.updateSource('G1 X1\nG2 X2');
+    await player.parse();
+    expect(player.loadStage, GcodeLoadStage.failed);
+    player.reset();
+    expect(player.loadStage, GcodeLoadStage.failed);
+    await player.pickFilePathAndLoad();
+    expect(player.loadStage, GcodeLoadStage.failed);
+    expect(player.loadMessage, contains('解析中止'));
+    await player.pickFilePathAndLoad();
+    expect(player.loadStage, GcodeLoadStage.ready);
+    expect(player.loadMessage, isNot(contains('解析中止')));
+  });
+
+  testWidgets(
+    'projected inspector preserves feed on the original and inherited lines',
+    (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(home: GcodeTopicPage(advanced: false)),
+      );
+      await _tap(tester, find.byKey(const Key('gcode-topic-parse')));
+      await tester.enterText(
+        find.byKey(const Key('gcode-input')),
+        'G20 G90 G1 X1 F60\nG91 Z1',
+      );
+      await _tap(tester, find.text('解析'));
+      await _tap(tester, find.text('预览二维刀路'));
+      expect(find.text('F 1524 mm/min'), findsOneWidget);
+      tester
+          .widget<PlaybackControls>(find.byType(PlaybackControls))
+          .onSeek(.75);
+      await tester.pumpAndSettle();
+      expect(find.text('#2'), findsOneWidget);
+      expect(find.text('F 1524 mm/min'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'XY projection keeps spatial distance, source lines and pure Z intervals',
+    (tester) async {
+      final player = GcodePlayerController(
+        vsync: const TestVSync(),
+        projectSpatial: true,
+      );
+      addTearDown(player.dispose);
+      player.updateSource('G21 G90\nG1 X2\nG1 Z6\nG91\nX2');
+      await player.parse();
+      expect(player.errorCount, 0);
+      expect(player.totalSegments, 3);
+      player.seek(.3);
+      await tester.pump();
+      expect(player.currentSegment!.command.lineNumber, 3);
+      expect(player.currentSegmentProgress, closeTo(1 / 6, 1e-8));
+      expect(player.canvasProgress, closeTo(7 / 18, 1e-8));
+      player.seek(1);
+      await tester.pump();
+      expect(player.currentSegment!.end.x, 4);
+      expect(player.currentSegment!.command.lineNumber, 5);
+      player.updateSource('G1 X7\nG2 X9');
+      await player.parse();
+      expect(player.loadStage, GcodeLoadStage.failed);
+      expect(player.loadMessage, contains('解析中止'));
+      expect(player.totalSegments, 1);
+    },
+  );
+
+  testWidgets(
+    'default XYZ handoff preserves all motions without legacy parser errors',
+    (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(
+        const MaterialApp(home: GcodeTopicPage(advanced: false)),
+      );
+      await _tap(tester, find.byKey(const Key('gcode-topic-parse')));
+      await _tap(tester, find.text('预览二维刀路'));
+      GcodeEditorPanel editor() =>
+          tester.widget<GcodeEditorPanel>(find.byType(GcodeEditorPanel));
+      for (var i = 0; i < 60 && editor().segmentCount == 0; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(editor().hasParsed, isTrue);
+      expect(editor().errorCount, 0);
+      expect(editor().segmentCount, 17);
+      expect(editor().initialText, contains('G21 G90'));
+      expect(find.textContaining('XYZ 同源投影'), findsWidgets);
+    },
+  );
   test(
     '2D reads the selected bytes, rejects overflow, handles cancel and retries',
     () async {
@@ -111,6 +208,68 @@ void main() {
       expect(player.importRevision, 0);
     },
   );
+
+  for (final cancel in [true, false]) {
+    testWidgets(
+      'document replacement stops playback and pending seek on ${cancel ? 'cancel' : 'failure'}',
+      (tester) async {
+        final subscribed = Completer<void>();
+        final bytes = StreamController<List<int>>(
+          onListen: subscribed.complete,
+        );
+        addTearDown(() async {
+          if (!bytes.isClosed) await bytes.close();
+        });
+        final player = GcodePlayerController(
+          vsync: const TestVSync(),
+          projectSpatial: true,
+          filePicker: _Picker([_Document(bytes.stream), _good()]),
+        );
+        addTearDown(player.dispose);
+        player.updateSource('G1 X4\nG1 X8');
+        await player.parse();
+        player.seek(.2);
+        player.play();
+        expect(player.isPlaying, isTrue);
+        expect(player.progress, .2);
+        player.seek(.9);
+        final pending = player.pickFilePathAndLoad();
+        await subscribed.future;
+        expect(player.loadStage, GcodeLoadStage.reading);
+        await tester.pump();
+        expect((player.isPlaying, player.progress), (false, .2));
+        expect(player.currentSegment!.command.lineNumber, 1);
+
+        player.play();
+        player.seek(.75);
+        await tester.pump();
+        expect((player.isPlaying, player.progress), (false, .2));
+
+        if (cancel) {
+          player.cancelDocumentRead();
+        } else {
+          bytes.add([255]);
+          await bytes.close();
+        }
+        await pending;
+        expect(bytes.hasListener, isFalse);
+        expect(player.loadMessage, contains(cancel ? '已取消读取' : 'UTF-8'));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect((player.isPlaying, player.progress), (false, .2));
+        player.play();
+        expect(player.isPlaying, cancel);
+
+        await player.pickFilePathAndLoad();
+        expect(player.source, _source);
+        expect(player.loadStage, GcodeLoadStage.ready);
+        expect((player.isPlaying, player.progress), (false, 0.0));
+        player.play();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(player.progress, greaterThan(0));
+      },
+    );
+  }
 
   testWidgets(
     'parser cancels partial reads and retries a denied document without exposing its URI',
