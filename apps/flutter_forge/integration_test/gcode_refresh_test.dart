@@ -9,9 +9,11 @@ import 'package:flutter_forge_app/modules/ui/gcode_visualizer/state/gcode_player
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gcode_core/gcode_core.dart';
 import 'package:integration_test/integration_test.dart';
+import 'support/android_gpu_driver.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(publishGpuDriverEndpoint);
   testWidgets('G-code native GPU load seek replace and dispose', (
     tester,
   ) async {

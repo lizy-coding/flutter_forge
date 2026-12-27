@@ -93,8 +93,16 @@ def command_for(case, platform, *, device=None, exe=None, output=None, ready=())
         raise Blocked('Android requires an explicit Android device id')
     device = device if platform == 'android' else platform
     expected = 'macOS' if platform == 'macos' else platform
-    command = ['flutter', 'test', '--no-pub', *case['targets'], '-d', device, '--reporter=json',
-               f'--dart-define=FORGE_AUTOMATION_PLATFORM={expected}']
+    # Phone-side watchPerformance needs the device VM, while flutter test's
+    # golden comparator requires a DDS-only stream. Use the existing driver.
+    if platform == 'android' and case['id'] in ('gcode-spatial', 'gcode-refresh'):
+        report_dir = (output or Path('build')) / (case['id'] + '.driver')
+        return [sys.executable, str(ROOT / 'tool/android_gpu_driver.py'),
+                '--device', device, '--target', case['targets'][0],
+                '--output', str(report_dir.resolve())], APP, 'android-profile-driver'
+    else:
+        command = ['flutter', 'test', '--no-pub', *case['targets'], '-d', device, '--reporter=json']
+    command.append(f'--dart-define=FORGE_AUTOMATION_PLATFORM={expected}')
     command.extend('--dart-define=' + define for define in case.get('defines', []))
     return command, APP, 'native-integration'
 
@@ -159,12 +167,13 @@ def launch_command(command, windows=None):
 
 
 def run_owned(command, cwd, log, timeout):
+    env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}
     command = launch_command(command)
     options = {'start_new_session': True} if os.name != 'nt' else {
         'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP}
     with log.open('w', encoding='utf-8') as stream:
         process = subprocess.Popen(command, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT,
-                                   env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}, **options)
+                                   env=env, **options)
         try:
             return process.wait(timeout=timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt):
@@ -185,6 +194,27 @@ def run_owned(command, cwd, log, timeout):
             raise
 
 
+def profile_frame_count(case_id, data):
+    key = 'spatialPlayback' if case_id == 'gcode-spatial' else 'gcodePlayback'
+    playback = data.get(key) if isinstance(data, dict) else None
+    frames = playback.get('frame_count') if isinstance(playback, dict) else None
+    if type(frames) is not int or frames <= 0:
+        raise ValueError('No playback frames recorded')
+    for name in ('frame_build_times', 'frame_rasterizer_times'):
+        samples = playback.get(name)
+        if (not isinstance(samples, list) or len(samples) != frames
+                or any(type(t) is not int or t < 0 for t in samples)):
+            raise ValueError(f'Invalid playback sample series: {name}')
+    if case_id == 'gcode-spatial':
+        scene = data.get('spatialScene')
+        if (not isinstance(scene, dict) or scene.get('resource_controller_disposed') is not True
+                or type(scene.get('render_calls')) is not int or scene['render_calls'] <= 0
+                or type(scene.get('calls_after_dispose')) is not int
+                or scene['render_calls'] != scene['calls_after_dispose']):
+            raise ValueError('Missing or inconsistent GPU disposal evidence')
+    return frames
+
+
 def run_case(case, args, output, execute=run_owned):
     result = {'id': case['id'], 'platform': args.platform, 'status': 'NOT_RUN'}
     started = time.monotonic()
@@ -202,6 +232,10 @@ def run_case(case, args, output, execute=run_owned):
             raise Blocked('Required command is missing: ' + str(error)) from error
         result['returncode'] = code
         result['status'] = 'PASS' if code == 0 else 'FAIL'
+        if evidence == 'android-profile-driver' and code == 0:
+            report = log.with_suffix('.driver') / 'integration_response_data.json'
+            data = json.loads(report.read_text(encoding='utf-8'))
+            result.update(nativeReport=str(report), frames=profile_frame_count(case['id'], data))
         if '--reporter=json' in command:
             status, counts = flutter_result(log.read_text(encoding='utf-8', errors='replace'))
             result.update(status=status if code == 0 else 'FAIL', tests=counts)

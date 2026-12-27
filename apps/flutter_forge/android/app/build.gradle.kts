@@ -73,6 +73,15 @@ android {
     }
 }
 
+// Keep the installed release and its data intact during GPU profiling.
+androidComponents {
+    onVariants(selector().withBuildType("profile")) { variant ->
+        if ("FORGE_GPU_TEST=true" in forgeDefines) {
+            variant.applicationId.set("com.forge.forest.gpucheck")
+        }
+    }
+}
+
 kotlin {
     if (lifecycleTest) {
         sourceSets.getByName("debug").kotlin.srcDir("src/lifecycleTest/kotlin")

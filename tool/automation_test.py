@@ -1,4 +1,6 @@
 import argparse
+from contextlib import nullcontext
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -7,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import automation as a
+import android_gpu_driver as gpu
 
 
 def events(*items):
@@ -19,6 +22,18 @@ def completed(result='success', skipped=False):
 
 
 class CatalogTest(unittest.TestCase):
+    def test_android_gcode_profiling_uses_device_vm_service(self):
+        catalog = a.load_catalog()
+        for case in ('gcode-spatial', 'gcode-refresh'):
+            android, _, _ = a.command_for(catalog[case], 'android', device='android-id')
+            self.assertEqual(Path(android[1]).name, 'android_gpu_driver.py')
+            self.assertIn(catalog[case]['targets'][0], android)
+            with patch.object(a.sys, 'platform', 'darwin'):
+                mac, _, _ = a.command_for(catalog[case], 'macos')
+                self.assertNotIn('--no-dds', mac)
+        smoke, _, _ = a.command_for(catalog['smoke'], 'android', device='android-id')
+        self.assertNotIn('--no-dds', smoke)
+
     def test_caption_specialist_does_not_expand_default_lifecycle_or_smoke(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(a.sys, 'platform', 'win32'):
             exe = Path(directory) / 'app.exe'
@@ -113,7 +128,133 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(json.loads((output / 'result.json').read_text())['status'], 'PASS')
 
 
+def playback(count):
+    return {'frame_count': count, 'frame_build_times': [3000] * count,
+            'frame_rasterizer_times': [2200] * count}
+
+
+class IsolatedDriverTest(unittest.TestCase):
+    def test_unreadable_apk_stops_before_install(self):
+        badging = f"package: name='{gpu.PACKAGE}' versionCode='1'\napplication-debuggable"
+        with patch.object(gpu, 'sdk_tools', return_value=('fake-adb', 'fake-aapt')), \
+             patch.object(gpu.subprocess, 'check_output', side_effect=[badging, '', 'Success']) as probe, \
+             patch.object(gpu.subprocess, 'run') as driver, \
+             patch.object(Path, 'read_bytes', side_effect=OSError('unreadable')), \
+             self.assertRaisesRegex(OSError, 'unreadable'):
+            gpu.drive('test-phone', Path('unreadable.apk'), Path('unused-output'))
+        self.assertFalse(any('install' in c.args[0] for c in probe.call_args_list))
+        driver.assert_not_called()
+
+    def test_driver_cleans_only_its_own_forward_and_installation(self):
+        for outcome in ('success', 'timeout', 'replaced', 'cleanup-failure'):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as folder:
+                apk = Path(folder) / 'profile.apk'
+                apk.write_bytes(b'test fixture')
+                digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+                commands = []
+                replaced = outcome == 'replaced'
+
+                def fake_output(command, **_):
+                    if command[0] == 'fake-aapt':
+                        return f"package: name='{gpu.PACKAGE}' versionCode='1'\napplication-debuggable"
+                    self.assertEqual(command[:3], ['fake-adb', '-s', 'test-phone'])
+                    args = command[3:]
+                    commands.append(args)
+                    if args[0] == 'install':
+                        return 'Success'
+                    if 'uninstall' in args:
+                        return 'Failure [not removed]' if outcome == 'cleanup-failure' else 'Success'
+                    if args[:3] == ['shell', 'pm', 'path']:
+                        return 'package:/data/app/fixture/base.apk'
+                    if args[:2] == ['shell', 'sha256sum']:
+                        return 'other' if replaced and ['forward', '--remove', 'tcp:8888'] in commands else digest
+                    if args[0] == 'exec-out':
+                        return json.dumps({'pid': 123, 'uri': 'http://127.0.0.1:7777/'})
+                    if args[:2] == ['shell', 'pidof']:
+                        return '123'
+                    if args[:2] == ['forward', 'tcp:0']:
+                        return '8888'
+                    return ''
+
+                timeout = subprocess.TimeoutExpired('dart', 100) if outcome in ('timeout', 'replaced') else None
+                expected = self.assertRaises(subprocess.TimeoutExpired) if timeout else nullcontext()
+                if outcome == 'cleanup-failure':
+                    expected = self.assertRaisesRegex(RuntimeError, 'cleanup')
+                with patch.object(gpu, 'sdk_tools', return_value=('fake-adb', 'fake-aapt')), \
+                     patch.object(gpu.shutil, 'which', return_value='fake-dart'), \
+                     patch.object(gpu.subprocess, 'check_output', side_effect=fake_output), \
+                     patch.object(gpu.subprocess, 'run', side_effect=timeout,
+                                  return_value=subprocess.CompletedProcess([], 0, '', '')), expected:
+                    gpu.drive('test-phone', apk, Path(folder))
+                self.assertIn(['install', '--user', '0', apk], commands)
+                self.assertIn(['shell', 'am', 'start', '--user', '0', '-W', '-n',
+                               gpu.PACKAGE + '/com.forge.forest.MainActivity'], commands)
+                self.assertIn(['forward', '--remove', 'tcp:8888'], commands)
+                self.assertEqual([c for c in commands if 'uninstall' in c],
+                                 [] if replaced else [['shell', 'pm', 'uninstall', '--user', '0', gpu.PACKAGE]])
+
+    def test_refuses_release_or_existing_test_installation_before_install(self):
+        for package in ('com.forge.forest', gpu.PACKAGE):
+            badging = f"package: name='{package}' versionCode='1'\napplication-debuggable"
+            with patch.object(gpu, 'sdk_tools', return_value=('fake-adb', 'fake-aapt')), \
+                 patch.object(gpu.subprocess, 'check_output',
+                              side_effect=[badging, 'package:' + gpu.PACKAGE]) as probe, \
+                 self.assertRaises(RuntimeError):
+                gpu.drive('test-phone', Path('unused.apk'), Path('unused-output'))
+            self.assertEqual(probe.call_count, 2 if package == gpu.PACKAGE else 1)
+
+
 class ResultTest(unittest.TestCase):
+    def test_incomplete_or_corrupt_profile_timings_fail(self):
+        for field, value in [('frame_count', True), ('frame_count', 3),
+                             ('frame_build_times', None), ('frame_build_times', [0, -1]),
+                             ('frame_rasterizer_times', [0, True]), ('frame_rasterizer_times', [500])]:
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                a.profile_frame_count('gcode-refresh', {'gcodePlayback': {**playback(2), field: value}})
+
+    def test_gpu_driver_accepts_only_current_local_process(self):
+        raw = json.dumps({'pid': 123, 'uri': 'http://127.0.0.1:7777/'})
+        self.assertEqual(gpu.endpoint(raw, '123').port, 7777)
+        with self.assertRaises(ValueError):
+            gpu.endpoint(raw, '456')
+        with self.assertRaises(ValueError):
+            gpu.endpoint(raw.replace('127.0.0.1', 'example.invalid'), '123')
+
+    @patch.object(a, 'verify_android_device')
+    def test_spatial_driver_requires_disposal_and_no_post_disposal_draws(self, _verify):
+        args = argparse.Namespace(platform='android', device='android-id', exe=None, ready=[])
+        for disposed, after in [(False, 52), (True, 53), (True, 52.0)]:
+            with tempfile.TemporaryDirectory() as directory:
+                def execute(command, cwd, log, timeout):
+                    folder = log.with_suffix('.driver')
+                    folder.mkdir()
+                    (folder / 'integration_response_data.json').write_text(json.dumps({
+                        'spatialPlayback': playback(46),
+                        'spatialScene': {'resource_controller_disposed': disposed,
+                                         'render_calls': 52, 'calls_after_dispose': after},
+                    }), encoding='utf-8')
+                    return 0
+                result = a.run_case(a.load_catalog()['gcode-spatial'], args, Path(directory), execute)
+                self.assertEqual(result['status'], 'FAIL')
+
+    @patch.object(a, 'verify_android_device')
+    def test_profile_requires_device_frame_evidence(self, _verify):
+        args = argparse.Namespace(platform='android', device='android-id', exe=None, ready=[])
+        for case, key in [('gcode-spatial', 'spatialPlayback'), ('gcode-refresh', 'gcodePlayback')]:
+            for count in [None, 0, 47]:
+                with tempfile.TemporaryDirectory() as directory:
+                    def execute(command, cwd, log, timeout):
+                        if count is not None:
+                            folder = log.with_suffix('.driver')
+                            folder.mkdir()
+                            (folder / 'integration_response_data.json').write_text(
+                                json.dumps({key: playback(count), 'spatialScene': {
+                                    'resource_controller_disposed': True, 'render_calls': 52,
+                                    'calls_after_dispose': 52}}), encoding='utf-8')
+                        return 0
+                    result = a.run_case(a.load_catalog()[case], args, Path(directory), execute)
+                    self.assertEqual(result['status'], 'PASS' if count else 'FAIL')
+
     def test_flutter_report_requires_executed_success(self):
         for text, status in [(completed(), 'PASS'), (completed(skipped=True), 'BLOCKED'),
                              (completed('failure'), 'FAIL'), ('All tests passed!', 'FAIL'),

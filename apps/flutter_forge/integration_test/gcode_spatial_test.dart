@@ -8,9 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:forge_scene_viewer/forge_scene_viewer.dart';
 import 'package:flutter_forge_app/modules/ui/gcode_visualizer/pages/gcode_spatial_page.dart';
+import 'support/android_gpu_driver.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(publishGpuDriverEndpoint);
   testWidgets('XYZ scene renders, projects, reuses geometry and disposes', (
     tester,
   ) async {
@@ -113,6 +115,14 @@ void main() {
       await tester.tap(find.byKey(const Key('spatial-play')));
       await tester.pump();
     }, reportKey: 'spatialPlayback');
+    final playback = binding.reportData!['spatialPlayback'] as Map;
+    expect(playback['frame_count'], greaterThan(0));
+    // The Android test runner removes app-private files after the test.
+    for (final entry in playback.entries) {
+      if (entry.value is num) {
+        debugPrint('SPATIAL_FRAME ${entry.key}=${entry.value}');
+      }
+    }
     expect(
       tester.widget<Slider>(find.byKey(const Key('spatial-progress'))).value,
       greaterThan(.65),
@@ -134,10 +144,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(runtime.rendering.isDisposed, isTrue);
     expect(runtime.rendering.metrics.renderCalls, calls);
-    binding.reportData!['spatialScene'] = {
+    final scene = {
       'geometry_builds': geometry,
-      'evidence_directory': evidence.path,
       'render_calls': calls,
+      'calls_after_dispose': runtime.rendering.metrics.renderCalls,
       'source_segments': runtime.data.segments.length,
       'start_colored_pixels': start.first,
       'played_colored_pixels': perspective.first,
@@ -146,9 +156,14 @@ void main() {
       'device_pixel_ratio': tester.view.devicePixelRatio,
       'resource_controller_disposed': runtime.rendering.isDisposed,
     };
+    binding.reportData!['spatialScene'] = {
+      ...scene,
+      'evidence_directory': evidence.path,
+    };
     await File(
       '${evidence.path}/metrics.json',
     ).writeAsString(jsonEncode(binding.reportData));
+    debugPrint('SPATIAL_SCENE ${jsonEncode(scene)}');
     expect(tester.takeException(), isNull);
   });
 }
