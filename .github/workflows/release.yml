@@ -56,10 +56,16 @@ jobs:
         shell: bash
         run: |
           flutter pub get --enforce-lockfile
-      - name: Verify source and release version
+      - name: Verify source and delivery channel
+        shell: bash
         env:
           EXPECTED_SHA: ${{ needs.quality.outputs.source-sha }}
-        run: node tool/release_metadata.js verify
+        run: |
+          case "$GITHUB_REF_TYPE" in
+            tag) node tool/release_metadata.js verify ;;
+            branch) node tool/release_metadata.js verify-preview ;;
+            *) exit 1 ;;
+          esac
       - name: Build macOS
         if: matrix.platform == 'macos'
         working-directory: apps/flutter_forge
@@ -132,24 +138,54 @@ jobs:
             throw "Installer version mismatch: $($installer.VersionInfo.ProductVersion)"
           }
           Write-Output "Installer version verified: $($installer.VersionInfo.ProductVersion)"
-      - name: Stage verified platform artifacts
+      - name: Stage platform artifact for its verified channel
+        id: package
         shell: bash
         env:
           RELEASE_PLATFORM: ${{ matrix.platform }}
           EXPECTED_SHA: ${{ needs.quality.outputs.source-sha }}
         run: |
-          mkdir -p verified-release
-          APP_VERSION="$(node tool/release_metadata.js version)"
-          case "$RELEASE_PLATFORM" in
-            macos) cp release-assets/*.dmg "verified-release/FlutterForge-${APP_VERSION}-macos-arm64.dmg" ;;
-            windows) cp flutter_forge-setup-x64.exe "verified-release/FlutterForge-${APP_VERSION}-windows-x64.exe" ;;
-            android) unzip -l apps/flutter_forge/release-assets/*.apk | grep -q "lib/arm64-v8a/"; cp apps/flutter_forge/release-assets/*.apk "verified-release/FlutterForge-${APP_VERSION}-android-arm64-v8a-debug.apk" ;;
-            web) (cd apps/flutter_forge/build/web && zip -qr "$GITHUB_WORKSPACE/verified-release/FlutterForge-${APP_VERSION}-web.zip" .) ;;
+          case "$GITHUB_REF_TYPE" in
+            tag) output=verified-release; prefix=FlutterForge ;;
+            branch) output=preview-artifacts; prefix=FlutterForge-preview ;;
+            *) exit 1 ;;
           esac
-          node tool/release_metadata.js stage verified-release
-      - uses: actions/upload-artifact@v4
+          mkdir "$output"
+          APP_VERSION="$(node tool/release_metadata.js version)"
+          base="$prefix-$APP_VERSION"
+          case "$RELEASE_PLATFORM" in
+            macos) file="$base-macos-arm64.dmg"; cp release-assets/*.dmg "$output/$file" ;;
+            windows) file="$base-windows-x64.exe"; cp flutter_forge-setup-x64.exe "$output/$file" ;;
+            android) unzip -Z1 apps/flutter_forge/release-assets/*.apk | grep -Fx 'lib/arm64-v8a/libflutter.so' > /dev/null;
+              file="$base-android-arm64-v8a-debug.apk"; cp apps/flutter_forge/release-assets/*.apk "$output/$file" ;;
+            web) file="$base-web.zip"; (cd apps/flutter_forge/build/web && zip -qr "$GITHUB_WORKSPACE/$output/$file" .) ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            node tool/release_metadata.js stage verified-release
+          else
+            node tool/release_metadata.js stage-preview preview-artifacts
+          fi
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - name: Upload tagged release candidate
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
         with:
           name: flutter_forge-${{ matrix.platform }}-${{ github.sha }}
-          path: verified-release/*
+          path: |
+            verified-release/${{ steps.package.outputs.file }}
+            verified-release/RELEASE_MANIFEST-${{ matrix.platform }}.json
+            verified-release/SHA256SUMS-${{ matrix.platform }}
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload branch preview
+        if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter_forge-preview-${{ matrix.platform }}-${{ github.sha }}
+          path: |
+            preview-artifacts/${{ steps.package.outputs.file }}
+            preview-artifacts/PREVIEW_MANIFEST-${{ matrix.platform }}.json
+            preview-artifacts/PREVIEW_SHA256SUMS-${{ matrix.platform }}
           if-no-files-found: error
           retention-days: 14

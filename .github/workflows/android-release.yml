@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing release tag to update
+        description: Existing stable tag matching the workflow dispatch tag (not a branch)
         required: true
 
 permissions:
@@ -14,10 +14,11 @@ env:
   FLUTTER_VERSION: "3.50.0"
 
 jobs:
+  # An input must never select a different revision of the verifier.
   quality:
     uses: ./.github/workflows/quality.yml
     with:
-      ref: ${{ inputs.release_tag }}
+      ref: ${{ github.sha }}
   android:
     needs: quality
     name: Build Android ARM64
@@ -27,6 +28,15 @@ jobs:
         with:
           ref: ${{ needs.quality.outputs.source-sha }}
           fetch-depth: 0
+      - name: Require matching dispatch tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          EXPECTED_SHA: ${{ needs.quality.outputs.source-sha }}
+        run: |
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_REF" = "refs/tags/$RELEASE_TAG"
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -47,22 +57,33 @@ jobs:
         working-directory: apps/flutter_forge
         run: flutter build apk --debug --target-platform android-arm64 --split-per-abi
       - name: Stage artifact
+        id: package
         shell: bash
         run: |
-          mkdir -p release-assets
+          mkdir verified-release
           APP_VERSION="$(node tool/release_metadata.js version)"
-          unzip -l apps/flutter_forge/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk | grep -q "lib/arm64-v8a/"
-          cp apps/flutter_forge/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk "release-assets/FlutterForge-${APP_VERSION}-android-arm64-v8a-debug.apk"
+          unzip -Z1 apps/flutter_forge/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk | grep -Fx 'lib/arm64-v8a/libflutter.so' > /dev/null
+          cp apps/flutter_forge/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk "verified-release/FlutterForge-${APP_VERSION}-android-arm64-v8a-debug.apk"
+          echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
       - name: Verify artifact and record provenance
         env:
           RELEASE_PLATFORM: android
           EXPECTED_SHA: ${{ needs.quality.outputs.source-sha }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-        run: node tool/release_metadata.js stage release-assets
+        run: node tool/release_metadata.js stage verified-release
+      - name: Check Android upload set
+        shell: bash
+        working-directory: verified-release
+        run: |
+          test -s RELEASE_MANIFEST-android.json
+          sha256sum --strict --check SHA256SUMS-android
       # Agent Hub owns GitHub Release publication. CI only exposes build output
       # for the frozen release program to verify and upload.
       - uses: actions/upload-artifact@v4
         with:
           name: flutter_forge-android-arm64-${{ inputs.release_tag }}
-          path: release-assets/*
+          path: |
+            verified-release/FlutterForge-${{ steps.package.outputs.version }}-android-arm64-v8a-debug.apk
+            verified-release/RELEASE_MANIFEST-android.json
+            verified-release/SHA256SUMS-android
           if-no-files-found: error
