@@ -272,7 +272,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get moduleFontPickerTitle => '字体选择器';
 
   @override
-  String get moduleFontPickerSubtitle => '命名列表中直观对比不同字体族与字重样式，并通过文件选择器加载本地字体';
+  String get moduleFontPickerSubtitle =>
+      'Web：仅阅读字体回退说明；Android、macOS、Windows 可预览字体和字重、导入文件。';
 
   @override
   String get moduleAgentLabTitle => 'Agent 决策实验室';

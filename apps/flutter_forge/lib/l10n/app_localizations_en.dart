@@ -295,7 +295,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moduleFontPickerSubtitle =>
-      'Compare font families and weights and load local fonts.';
+      'Web: read-only font guide. Android/macOS/Windows: preview and import fonts.';
 
   @override
   String get moduleAgentLabTitle => 'Agent decision lab';

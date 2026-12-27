@@ -82,7 +82,7 @@
   "moduleDownloadAnimationTitle": "Download animations",
   "moduleDownloadAnimationSubtitle": "Compare custom views, CustomPaint and Overlay implementations.",
   "moduleFontPickerTitle": "Font picker",
-  "moduleFontPickerSubtitle": "Compare font families and weights and load local fonts.",
+  "moduleFontPickerSubtitle": "Web: read-only font guide. Android/macOS/Windows: preview and import fonts.",
   "moduleAgentLabTitle": "Agent decision lab",
   "moduleAgentLabSubtitle": "Compare a fixed script, local model tool calls and semantic buttons in an offline delivery task.",
   "concept80": "Tool calling",
